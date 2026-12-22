@@ -1,5 +1,5 @@
 from pathlib import Path
-import struct,json,collections,numpy as np
+import struct,json,collections,math,numpy as np
 root=Path(__file__).resolve().parents[1];a=root/'assets';cfg=json.loads((root/'source/scene.json').read_text());slug=cfg['slug']
 def inspect(p):
  b=p.read_bytes();magic,v,n=struct.unpack_from('<4sII',b);assert magic==b'glTF' and v==2 and n==len(b)
@@ -25,5 +25,16 @@ while q:
 for sp in j['spawns']:assert grid(sp['position']) in seen
 points={c['id']:grid(c['position']) in seen for c in cfg['checkpoints']}
 assert all(points.values()),points
-result={'visual':info,'collision':ci,'sky':si,'colliders':len(boxes),'alpha_cutouts':sum(x.get('alphaMode')=='MASK' for x in m['materials']),'connected_spawns':True,'checkpoints_connected':points,'note':'2D occupancy test at 10 cm with radius 0.30 m; not a compiled Rust gameplay test.'}
+# Independently verify all declared open houses at threshold and interior center.
+rooms={}
+for house in cfg['houses']:
+ if not house.get('enter'):continue
+ angle=math.radians(house['rot']);ca,sa=round(math.cos(angle)),round(math.sin(angle))
+ def to_game(u,v):return [house['x']+u*ca-v*sa,0,-(house['y']+u*sa+v*ca)]
+ threshold=to_game(.0065*house['w'],-house['d']/2+.43)
+ center=to_game(0,0)
+ rooms[house['id']]={'threshold':grid(threshold) in seen,'center':grid(center) in seen}
+assert all(all(x.values()) for x in rooms.values()),rooms
+
+result={'visual':info,'collision':ci,'sky':si,'colliders':len(boxes),'alpha_cutouts':sum(x.get('alphaMode')=='MASK' for x in m['materials']),'connected_spawns':True,'checkpoints_connected':points,'rooms_connected':rooms,'note':'2D occupancy test at 10 cm with radius 0.30 m; not a compiled Rust gameplay test.'}
 (root/'validation.json').write_text(json.dumps(result,indent=2));print(result)

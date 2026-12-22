@@ -27,6 +27,17 @@ def check(config, directory):
         require(type(house['art']) is int and 0<=house['art']<8,'Invalid facade art: '+ident)
         require(not house.get('enter') or (house['art']==0 and house['h']>=5.0 and house['w']>=5.1),'Entrance not calibrated: '+ident)
         require(house.get('side_finish','limestone') in ('limestone','plaster'),'Unknown side finish: '+ident)
+        kind=house.get('interior','basic')
+        require(kind in ('basic','kitchen','store'),'Unknown interior preset: '+ident)
+        require(kind=='basic' or (house.get('enter') and house['w']>=5.6 and house['d']>=4.8),'Interior preset needs a calibrated open house of at least 5.6 × 4.8 m: '+ident)
+        require(kind=='basic' or (directory/'interior_atlas.png').exists(),'Missing interior_atlas.png: '+ident)
+        if house.get('enter'):
+            a,b=(house['w'],house['d']) if house['rot']%180==0 else (house['d'],house['w'])
+            x,y=house['x'],house['y']
+            require(x-a/2>=xmin and x+a/2<=xmax and y-b/2>=ymin and y+b/2<=ymax,'Open room extends beyond map bounds: '+ident)
+            for bx,by,bw,bd in config['boundary_boxes']:
+                require(abs(bx-x)>=(bw+a)/2 or abs(by-y)>=(bd+b)/2,'Boundary intersects accessible room: '+ident)
+
     for i,box in enumerate(config['boundary_boxes']):
         vector(box,4,f'Boundary {i}');require(min(box[2:])>0,f'Invalid boundary {i}')
     for group in ('spawns','checkpoints'):

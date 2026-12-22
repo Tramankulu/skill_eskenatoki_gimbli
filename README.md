@@ -1,20 +1,18 @@
 # Eskenatoki Gimbli
 
-Skill `crear-escenarios-anime` v1.1 para generar escenarios 3D originales, ilustrados y transitables, para Eginbeharraren Deia (Rust + Macroquad).
+Skill `crear-escenarios-anime` v1.2 para generar escenarios 3D originales, ilustrados y transitables, para Eginbeharraren Deia (Rust + Macroquad).
 
-## Demostración · Rue des Tilleuls v0.5
+## Demostración · Rue des Tilleuls v0.6
 
-![Calle principal del modelo GLB de Rue des Tilleuls, con fachadas ilustradas y vegetación por capas](docs/img/rue-des-tilleuls-calle.jpg)
+![Calle principal del modelo GLB de Rue des Tilleuls](docs/img/rue-des-tilleuls-v06-sur.jpg)
 
-*Render en primera persona del modelo GLB reimportado en Blender. No es una ilustración conceptual ni una captura del juego en ejecución.*
+*Render en primera persona del GLB reimportado en Blender. No es una ilustración conceptual ni una captura del juego en ejecución.*
 
-| Vista del cruce | Pasaje lateral |
+| Cocina transitable | Almacén transitable |
 | --- | --- |
-| ![Cruce en sentido contrario](docs/img/rue-des-tilleuls-cruce.jpg) | ![Pasaje lateral con revoco pintado](docs/img/rue-des-tilleuls-pasaje.jpg) |
+| ![Cocina con chimenea, alacena y alfombra](docs/img/rue-des-tilleuls-v06-cocina.jpg) | ![Almacén con alacena y cajas](docs/img/rue-des-tilleuls-v06-almacen.jpg) |
 
-![Vista desde el interior de una habitación accesible](docs/img/rue-des-tilleuls-interior.jpg)
-
-*Interior accesible desde la calle, con una puerta abierta en la geometría y colisiones separadas.*
+**Novedades de la skill v1.2:** interiores modulares, atlas de mobiliario, colisiones calculadas a partir de sus dimensiones, validación de accesos y detección de límites que invaden una habitación. Se puede reutilizar un directorio de recursos previo o un ZIP y conservar una configuración anterior.
 
 ### ¿Qué genera?
 
@@ -24,16 +22,25 @@ Skill `crear-escenarios-anime` v1.1 para generar escenarios 3D originales, ilust
 - Proyecto editable de Blender y ejemplo de carga en Rust/Macroquad.
 - Vistas reales del modelo exportado, separadas de las referencias conceptuales.
 
-| Datos de la demostración v0.5 | Valor |
-| --- | ---: |
-| Edificios | 11 |
-| Triángulos visuales | 11.418 |
-| Texturas integradas | 32 |
-| Cajas de colisión | 47 |
-| Vistas renderizadas | 5 |
-| Puntos de control comunicados | 4/4 |
+| Datos | v0.5 | v0.6 |
+| --- | ---: | ---: |
+| Edificios | 11 | 11 |
+| Triángulos visuales | 11.418 | 12.240 |
+| Texturas integradas | 32 | 40 |
+| Cajas de colisión | 47 | 57 |
+| Vistas renderizadas | 5 | 7 |
+| Puntos de control comunicados | 4/4 | 6/6 |
+| Interiores | 1 | 2 |
 
-La escena se configura en [`assets/scene.json`](assets/scene.json). El generador usa los atlas ilustrados de referencia, construye y exporta los modelos, comprueba los recorridos y produce vistas del GLB reimportado. El prototipo aún no ha sido probado en el motor Macroquad.
+Consulta [la configuración](assets/scene.json) y [los módulos de interiores](references/interiors.md). Las pruebas de conectividad se realizan fuera del motor; Macroquad todavía no se ha ejecutado. 
+
+<details>
+<summary>Galería de la versión anterior v0.5</summary>
+
+![Cruce](docs/img/rue-des-tilleuls-cruce.jpg)
+![Pasaje](docs/img/rue-des-tilleuls-pasaje.jpg)
+
+</details>
 
 ## Instalación en Claude Code
 
@@ -48,11 +55,11 @@ Invoca `/crear-escenarios-anime` en Claude Code. Para otros asistentes que admit
 
 ## Generar la calle de ejemplo
 
-Necesita Blender 4.x con NumPy, Python 3 con NumPy y el archivo de recursos gráficos `Rue_des_Tilleuls_v0.5.zip` (se proporciona aparte; no está incluido en este repositorio). Desde la raíz de la skill:
+Necesita Blender 4.x con NumPy, Python 3 con NumPy y el archivo de recursos gráficos `Rue_des_Tilleuls_v0.6.zip` (se proporciona aparte; no está incluido en este repositorio). Desde la raíz de la skill:
 
 ```bash
-python3 scripts/bootstrap.py --archive /ruta/Rue_des_Tilleuls_v0.5.zip --destination /ruta/nuevo-escenario
+python3 scripts/bootstrap.py --archive /ruta/Rue_des_Tilleuls_v0.6.zip --destination /ruta/nuevo-escenario
 bash scripts/run_pipeline.sh /ruta/nuevo-escenario
 ```
 
-Consulta `references/scene-config.md` y `references/art-direction.md`. La plantilla v0.5 ha pasado las pruebas de conectividad y reimportación de GLB en Blender. El ejemplo Rust/Macroquad aún no se ha compilado en el entorno de creación.
+También puedes preparar otro proyecto con `--assets-dir /ruta/escenario-existente` en lugar de `--archive`. Consulta `references/scene-config.md`, `references/art-direction.md` y `references/interiors.md`. La plantilla v0.6 ha pasado las pruebas de conectividad y reimportación de GLB en Blender. El ejemplo Rust/Macroquad aún no se ha compilado en el entorno de creación.

@@ -1,31 +1,48 @@
 #!/usr/bin/env python3
-"""Stage a new copy of the illustrated-street template using an existing release."""
+"""Stage a new illustrated-street project from a release ZIP or source folder."""
 import argparse, shutil, zipfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 p=argparse.ArgumentParser()
-p.add_argument('--archive',type=Path,required=True)
+src=p.add_mutually_exclusive_group(required=True)
+src.add_argument('--archive',type=Path)
+src.add_argument('--assets-dir',type=Path,help='Existing scene root containing source/ and assets/')
 p.add_argument('--destination',type=Path,required=True)
+p.add_argument('--config',type=Path,help='Use a prior or custom scene.json instead of the current template')
 args=p.parse_args()
 skill=Path(__file__).resolve().parents[1]
 dst=args.destination.resolve()
 required=['source/facades_atlas.png','source/facades_extra_atlas.png','source/surfaces_atlas.png','source/foliage_atlas.png','source/canopy.png','assets/textures/sky.png','assets/rue_sky.glb']
-optional=['source/surfaces_organic_atlas.png','references/CONCEPTO_calle_aprobado.png','references/CONCEPTO_plaza_aprobado.png']
+optional=['source/surfaces_organic_atlas.png','source/interior_atlas.png','references/CONCEPTO_calle_aprobado.png','references/CONCEPTO_plaza_aprobado.png']
 if dst.exists() and any(dst.iterdir()):p.error('Destination is not empty')
-with zipfile.ZipFile(args.archive) as z:
-    names=z.namelist()
-    chosen={}
+config=(args.config or skill/'assets/scene.json').resolve()
+import json
+cfg=json.loads(config.read_text())
+if any(h.get('interior','basic')!='basic' for h in cfg['houses']):
+    required.append('source/interior_atlas.png');optional.remove('source/interior_atlas.png')
+if args.archive:
+    with zipfile.ZipFile(args.archive) as z:
+        names=z.namelist();chosen={}
+        for rel in required+optional:
+            matches=[n for n in names if n==rel or n.endswith('/'+rel)]
+            if len(matches)==1:
+                if z.getinfo(matches[0]).file_size>100_000_000:raise ValueError(f'Unexpected asset size: {rel}')
+                chosen[rel]=matches[0]
+            elif rel in required or len(matches)>1:raise ValueError(f'Missing or ambiguous: {rel}')
+        dst.mkdir(parents=True,exist_ok=True)
+        for rel,n in chosen.items():
+            dest=dst/rel;dest.parent.mkdir(parents=True,exist_ok=True)
+            with z.open(n) as f,dest.open('wb') as out:shutil.copyfileobj(f,out)
+else:
+    source=args.assets_dir.resolve()
+    for rel in required:
+        if not (source/rel).is_file():raise ValueError(f'Missing: {rel}')
     for rel in required+optional:
-        matches=[n for n in names if n==rel or n.endswith('/'+rel)]
-        if len(matches)==1:
-            if z.getinfo(matches[0]).file_size>100_000_000:raise ValueError(f'Unexpected asset size: {rel}')
-            chosen[rel]=matches[0]
-        elif rel in required or len(matches)>1:raise ValueError(f'Missing or ambiguous: {rel}')
-    dst.mkdir(parents=True,exist_ok=True)
-    for rel,n in chosen.items():
-        dest=dst/rel;dest.parent.mkdir(parents=True,exist_ok=True)
-        with z.open(n) as src,dest.open('wb') as out:shutil.copyfileobj(src,out)
-for name in ['build_street.py','prepare_glb.py','validate.py','render_export.py','check_scene.py']:
+        f=source/rel
+        if f.is_file():
+            if f.stat().st_size>100_000_000:raise ValueError(f'Unexpected asset size: {rel}')
+            dest=dst/rel;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(f,dest)
+for name in ['build_street.py','interior_module.py','prepare_glb.py','validate.py','render_export.py','check_scene.py']:
     shutil.copy2(skill/'scripts'/name,dst/'source'/name)
-shutil.copy2(skill/'assets/scene.json',dst/'source/scene.json')
+shutil.copy2(config,dst/'source/scene.json')
 shutil.copytree(skill/'assets/demo',dst/'demo')
 print(dst)

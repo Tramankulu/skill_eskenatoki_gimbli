@@ -1,12 +1,12 @@
 {
-  "name": "Rue des Tilleuls \u2014 0.5",
+  "name": "Rue des Tilleuls \u2014 0.6",
   "slug": "rue_des_tilleuls",
   "seed": 741944,
   "bounds_xy": [
     -12,
     -5,
     12,
-    32
+    34.2
   ],
   "houses": [
     {
@@ -79,10 +79,12 @@
       "d": 6.3,
       "h": 6.15,
       "rot": 270,
-      "art": 7,
+      "art": 0,
       "shade": true,
       "side_finish": "plaster",
-      "ivy": false
+      "ivy": true,
+      "enter": true,
+      "interior": "kitchen"
     },
     {
       "id": "right_far",
@@ -121,7 +123,8 @@
       "art": 0,
       "enter": true,
       "side_finish": "plaster",
-      "ivy": false
+      "ivy": false,
+      "interior": "store"
     },
     {
       "id": "junction_east",
@@ -151,15 +154,15 @@
   "boundary_boxes": [
     [
       -11.75,
-      25.9,
+      27.0,
       0.45,
-      10.8
+      13.0
     ],
     [
       11.75,
-      25.9,
+      27.0,
       0.45,
-      10.8
+      13.0
     ],
     [
       0,
@@ -169,7 +172,7 @@
     ],
     [
       0,
-      31.75,
+      34.0,
       24,
       0.45
     ],
@@ -235,6 +238,22 @@
         -1.6,
         0,
         -29.3
+      ]
+    },
+    {
+      "id": "kitchen_interior",
+      "position": [
+        6.4,
+        0,
+        -8.35
+      ]
+    },
+    {
+      "id": "store_back",
+      "position": [
+        -1.6,
+        0,
+        -32.35
       ]
     }
   ],
@@ -308,6 +327,34 @@
         2.5
       ],
       "lens": 22
+    },
+    {
+      "id": "cocina",
+      "pos": [
+        4.3,
+        8.35,
+        1.72
+      ],
+      "target": [
+        9.2,
+        8.3,
+        1.35
+      ],
+      "lens": 20
+    },
+    {
+      "id": "almacen",
+      "pos": [
+        -1.6,
+        27.85,
+        1.72
+      ],
+      "target": [
+        -1.6,
+        32.7,
+        1.42
+      ],
+      "lens": 20
     }
   ],
   "props": {
