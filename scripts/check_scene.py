@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Fast, Blender-independent preflight for scene configuration."""
+import argparse
+import json
+import math
+import re
+from pathlib import Path
+
+def check(config, directory):
+    def require(ok, msg):
+        if not ok:
+            raise ValueError(msg)
+    def vector(v,n,label):
+        require(isinstance(v,list) and len(v)==n and all(type(x) in (int,float) and math.isfinite(x) for x in v),label)
+    require(re.fullmatch(r'[a-z0-9_]+',config['slug']) is not None,'Invalid slug')
+    vector(config['bounds_xy'],4,'bounds_xy must contain four finite values')
+    xmin,ymin,xmax,ymax=config['bounds_xy']
+    require(xmax>xmin and ymax>ymin,'Invalid bounds')
+    require((xmax-xmin)*(ymax-ymin)<100_000,'Map too large for current dense-grid validation')
+    ids=set()
+    for house in config['houses']:
+        ident=house['id']
+        require(ident not in ids,'Duplicate house: '+ident);ids.add(ident)
+        vector([house[k] for k in ('x','y','w','d','h','rot')],6,'Invalid house geometry: '+ident)
+        require(min(house[k] for k in ('w','d','h'))>0,'Non-positive house size: '+ident)
+        require(house['rot']%90==0,'Only axis-aligned building rotations: '+ident)
+        require(type(house['art']) is int and 0<=house['art']<8,'Invalid facade art: '+ident)
+        require(not house.get('enter') or (house['art']==0 and house['h']>=5.0 and house['w']>=5.1),'Entrance not calibrated: '+ident)
+        require(house.get('side_finish','limestone') in ('limestone','plaster'),'Unknown side finish: '+ident)
+    for i,box in enumerate(config['boundary_boxes']):
+        vector(box,4,f'Boundary {i}');require(min(box[2:])>0,f'Invalid boundary {i}')
+    for group in ('spawns','checkpoints'):
+        require(config[group] or group=='checkpoints','At least one spawn required')
+        names=set()
+        for item in config[group]:
+            ident=item['id'];require(ident not in names,'Duplicate '+group+' ID: '+ident);names.add(ident)
+            vector(item['position'],3,ident);x,y,z=item['position']
+            require(xmin<x<xmax and ymin<-z<ymax,'Outside bounds: '+ident)
+    require(config['cameras'],'No camera')
+    names=set()
+    for c in config['cameras']:
+        require(re.fullmatch(r'[a-zA-Z0-9_-]+',c['id']) and c['id'] not in names,'Invalid/duplicate camera ID')
+        names.add(c['id']);vector(c['pos'],3,'Camera position');vector(c['target'],3,'Camera target')
+        require(c['pos']!=c['target'] and 10<=c['lens']<=100,'Bad camera')
+    dimensions={'barrels':(2,()), 'planters':(3,(2,)), 'trees':(3,(2,)), 'canopy_cards':(6,(3,4)), 'crates':(5,(2,3,4)), 'rubble_piles':(5,(2,3,4)), 'ivy_cards':(6,(3,4)), 'dapple_patches':(4,(2,3))}
+    for group,items in config.get('props',{}).items():
+        require(group in dimensions,'Unknown prop group: '+group)
+        n,pos=dimensions[group]
+        for i,v in enumerate(items):
+            if group=='planters' and len(v)==2: vector(v,2,'Planter');continue
+            vector(v,n,f'{group}[{i}]')
+            require(all(v[k]>0 for k in pos),f'Non-positive dimension: {group}[{i}]')
+    for f in ('facades_atlas.png','facades_extra_atlas.png','surfaces_atlas.png','foliage_atlas.png','canopy.png'):
+        require((directory/f).is_file(),'Missing source texture: '+f)
+    if not (directory/'surfaces_organic_atlas.png').exists():
+        print('Warning: organic material atlas absent; legacy materials will be used.')
+    print(f"Preflight passed: {len(config['houses'])} houses, {len(config['cameras'])} views, {sum(map(len,config.get('props',{}).values()))} configured props/groups.")
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('scene',type=Path,nargs='?',default=Path(__file__).with_name('scene.json'))
+    args=p.parse_args()
+    check(json.loads(args.scene.read_text()),args.scene.parent)
