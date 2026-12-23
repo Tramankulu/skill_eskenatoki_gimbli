@@ -1,13 +1,26 @@
 """Roofless masonry room; jagged walls, thick edges and matching ground colliders."""
 import math,random
 
-def place_ruins(props,face,box,tube,collider,sprite,road_poly):
+def place_ruins(props,face,box,tube,collider,sprite,road_poly,organic_rubble=False):
  for x,y,w,d,h,rot in props.get('ruins',[]):
   ca,sa=round(math.cos(math.radians(rot))),round(math.sin(math.radians(rot)))
   def q(a,b,c):return(x+a*ca-b*sa,y+a*sa+b*ca,c)
   def f(m,pts,uv=None):face(m,[q(*p) for p in pts],uv)
   def solid(label,a,b,z,ww,dd,hh,mat):
-   X,Y,Z=q(a,b,z);box(mat,X,Y,Z,ww if ca else dd,dd if ca else ww,hh,True,label)
+   X,Y,Z=q(a,b,z)
+   if not organic_rubble:
+    box(mat,X,Y,Z,ww if ca else dd,dd if ca else ww,hh,True,label);return
+   local=random.Random(f'rubble:{x}:{y}:{a}:{b}')
+   ring=[];top=[]
+   for k in range(7):
+    ang=math.tau*k/7+local.uniform(-.13,.13);rr=local.uniform(.77,.99)
+    dx=math.cos(ang)*ww*.5*rr;dy=math.sin(ang)*dd*.5*rr
+    ring.append((a+dx,b+dy,z));top.append((a+dx*.75,b+dy*.70,z+hh*local.uniform(.61,.97)))
+   f('limestone',top)
+   for k in range(7):f('limestone' if k<2 else mat,[ring[k],ring[(k+1)%7],top[(k+1)%7],top[k]])
+   # identical conservative box to the legacy rubble mesh
+   W,D=(ww,dd) if ca else (dd,ww)
+   collider(label,(X-W/2,Y-D/2,Z),(X+W/2,Y+D/2,Z+hh))
   r=random.Random(f'{x}:{y}:{w}:{d}')
   # Each wall section is a solid low-to-high jagged mesh. Its AABB is conservative.
   def wall(a,b,aa,bb,height):

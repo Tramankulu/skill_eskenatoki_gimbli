@@ -65,6 +65,12 @@ def check(config, directory):
         vector(route['start'],3,'Route start');vector(route['end'],3,'Route end')
         require(route['start'][1]==route['end'][1]==0,'Route checks ground only')
         for rect in route['forbid']:vector(rect,4,'Route forbidden rectangle');require(rect[0]<rect[2] and rect[1]<rect[3],'Invalid route rectangle')
+    if 'painted_art' in config:
+        art=config['painted_art'];vector(art['shadow_direction'],2,'Shadow direction')
+        require(.1<=math.hypot(*art['shadow_direction'])<=1.5,'Shadow slope outside supported bounds')
+        require(type(art['cobble_scale']) in (int,float) and 2<=art['cobble_scale']<=12,'Invalid cobble scale')
+        require((directory/'cobbles_wide.png').is_file(),'Missing illustrated cobbles')
+        require(set(art.get('rear_shutters',[]))<=ids,'Unknown rear shutter building')
     require(config['cameras'],'No camera')
     names=set()
     for c in config['cameras']:

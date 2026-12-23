@@ -1,5 +1,5 @@
 {
-  "name": "Rue des Tilleuls \u2014 1.0",
+  "name": "Rue des Tilleuls \u2014 1.2",
   "slug": "rue_des_tilleuls",
   "seed": 741944,
   "bounds_xy": [
@@ -1462,5 +1462,18 @@
         ]
       ]
     }
-  ]
+  ],
+  "painted_art": {
+    "shadow_direction": [
+      -0.58,
+      -0.48
+    ],
+    "cobble_scale": 3.8,
+    "rear_shutters": [
+      "plaza_north_inn",
+      "plaza_north_home",
+      "lane_358_0_north",
+      "lane_358_2_north"
+    ]
+  }
 }

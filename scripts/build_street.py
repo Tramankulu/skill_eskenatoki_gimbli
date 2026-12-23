@@ -14,6 +14,7 @@ from organic_module import roof, bent_trunk
 from loft_module import loft
 from arch_module import place_arches, lane_details
 from ruin_module import place_ruins,place_garden_beds
+from painted_details import painted_shadows,rear_shutters
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 for m in list(bpy.data.materials):bpy.data.materials.remove(m)
 B=defaultdict(lambda:[[],[],[]]);M={};C=[];WALK=[]
@@ -56,11 +57,13 @@ for i,n in enumerate(['cobble','slate','stone','timber']):
  p=crop(ink,{'cobble':2,'slate':0,'stone':1,'timber':3}[n]//2,{'cobble':2,'slate':0,'stone':1,'timber':3}[n]%2) if ink is not None else crop(surfs,i//2,i%2);mat(n,p);mat(n+'_shade',tint(p,(.60,.69,.86)))
  if n=='timber':mat('timber_deep',tint(p,(.42,.49,.59)))
 # Optional painted surface atlas (v0.5). Keep a fallback so older archives still work.
+artmode=cfg.get('painted_art')
 atlas_path=root/'source/surfaces_organic_atlas.png'
 if atlas_path.exists():
  organic=load_pixels(atlas_path)
  for i,n in enumerate(['street_painted','plaster','limestone','earth']):
   pix=crop(ink,1,0) if ink is not None and n=='street_painted' else crop(ink,0,1) if ink is not None and n=='limestone' else crop(organic,i//2,i%2)
+  if n=='street_painted' and artmode:continue
   mat(n,pix);mat(n+'_shade',tint(pix,(.57,.66,.85)))
   if n=='plaster':mat('interior_plaster',tint(pix,(.76,.70,.64)))
 else:
@@ -95,6 +98,9 @@ for i in [0,1,2,3,4,5,6,7]:
 p=load_pixels(root/'source/canopy.png');p[:,:,3]=np.clip((p[:,:,3]-.54)/.40,0,1);mat('canopy',p,alpha=True)
 for n,c in {'ink':(.055,.059,.055),'darkwood':(.19,.12,.08),'metal':(.12,.15,.15),'glass':(.10,.19,.25),'rim':(.47,.35,.23),'stone_edge':(.69,.58,.40),'leaf_dark':(.09,.19,.095),'leaf_med':(.19,.32,.11),'leaf_light':(.34,.44,.12),'leaf_gold':(.52,.56,.14),'flower':(.91,.83,.57),'brick':(.52,.28,.18),'wallshadow':(.31,.38,.47),'ground':(.27,.34,.19)}.items():mat(n,color=c)
 for n,c in {'water_deep':(.075,.24,.31),'water_ripple':(.35,.52,.53),'cloth_red':(.45,.17,.13),'cloth_cream':(.78,.68,.48),'fruit_gold':(.85,.53,.17),'fruit_red':(.56,.17,.12)}.items():mat(n,color=c)
+if artmode:
+ p=load_pixels(root/'source/cobbles_wide.png')
+ mat('street_painted',p);mat('street_painted_shade',tint(p,(.40,.49,.69)));mat('street_painted_contact',tint(p,(.26,.33,.47)))
 def face(m,pts,uv=None,scale=1.35):
  vs,fs,us=B[m];off=len(vs);vs.extend(pts);fs.append(tuple(range(off,off+len(pts))))
  if uv is None:
@@ -196,6 +202,7 @@ def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish=
  f(other,[(-w/2,-d/2,.05),(-w/2,d/2,.05),(-w/2,d/2,h),(-w/2,-d/2,h)],scale=2.8)
  f(st,[(w/2,d/2,.05),(w/2,-d/2,.05),(w/2,-d/2,h),(w/2,d/2,h)],scale=2.8)
  f(side_finish+'_shade',[(w/2,d/2,.05),(-w/2,d/2,.05),(-w/2,d/2,h),(w/2,d/2,h)],scale=2.8)
+ if artmode and id in artmode.get('rear_shutters',[]):rear_shutters(f,b,w,d,h,cfg['seed'],id)
  # ink boundary timber at eave with wavy small height
  for k in range(10):
   if damage and cfg.get('organic_silhouettes',False) and k in [2,3,4,5]:continue
@@ -278,7 +285,9 @@ def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish=
   local_collider(id+'_rear',-w/2,w/2,d/2-.25,d/2,0,h)
  else:local_collider(id,-w/2,w/2,-d/2,d/2,0,h)
 # floor and curb. Uniform UV projections shared with painted shadow overlays.
-def road_poly(m,p,z=.005):face(m,[(x,y,z) for x,y in p],[(x/(1.65 if ink is not None else 2.5),y/(1.65 if ink is not None else 2.5)) for x,y in p])
+def road_poly(m,p,z=.005):
+ scale=artmode['cobble_scale'] if artmode and m.startswith('street_painted') else (1.65 if ink is not None else 2.5)
+ face(m,[(x,y,z) for x,y in p],[(x/scale,y/scale) for x,y in p])
 xmin,ymin,xmax,ymax=cfg['bounds_xy']
 for x0,y0,x1,y1 in cfg.get('floor_regions',[cfg['bounds_xy']]):
  road_poly('street_painted',[(x0,y0),(x1,y0),(x1,y1),(x0,y1)])
@@ -303,7 +312,7 @@ for side in [-1,1]:
 pts=[(3.0,-5), (3.0,26),(-.20,26)]
 for i in range(36,-1,-1):
  y=-5+i*31/36;pts.append((.15+.45*math.sin(y*.75)+rng.uniform(-.15,.18),y))
-road_poly('street_painted_shade',pts,.013)
+if not artmode:road_poly('street_painted_shade',pts,.013)
 # Leaf shadows layered along street and near walls.
 for i in range(108):
  x=rng.uniform(-2.7,2.5);y=rng.choice([rng.uniform(-2,5.5),rng.uniform(13,17),rng.uniform(22,27)])
@@ -311,7 +320,8 @@ for i in range(108):
  r=rng.uniform(.10,.47);n=rng.randint(6,10);p=[]
  for j in range(n):
   a=j*math.tau/n;rr=r*rng.uniform(.70,1.22);p.append((x+math.cos(a)*rr,y+math.sin(a)*rr*.74))
- road_poly('street_painted_shade',p,.015+i*.000008)
+ if not artmode:road_poly('street_painted_shade',p,.015+i*.000008)
+if artmode:painted_shadows(cfg,road_poly)
 # barrels, rubble, planters and real colliders.
 def barrel(x,y):
  tube('timber',(x,y,.04),(x,y,.84),.36,.34,12)
@@ -387,12 +397,12 @@ for cx,cy,sx,sy in cfg.get('props',{}).get('dapple_patches',[]):
   x=cx+local.uniform(-sx,sx);y=cy+local.uniform(-sy,sy)
   rr=local.uniform(.07,.22)
   pts=[(x+math.cos(k*math.tau/7)*rr*local.uniform(.65,1.15),y+math.sin(k*math.tau/7)*rr*.74) for k in range(7)]
-  road_poly('street_painted_shade',pts,.020+j*.000005)
+  if not artmode:road_poly('street_painted_shade',pts,.020+j*.000005)
 place_plaza(cfg.get('props',{}),face,box,tube,collider)
 place_arches(cfg.get('props',{}),face,box,collider)
 lane_details(cfg.get('props',{}),road_poly,box)
 place_garden_beds(cfg.get("props",{}),road_poly,box,sprite)
-place_ruins(cfg.get('props',{}),face,box,tube,collider,sprite,road_poly)
+place_ruins(cfg.get('props',{}),face,box,tube,collider,sprite,road_poly,organic_rubble=bool(artmode))
 # Courtyard props and a low wall framing opening without blocking passage.
 box('stone_shade',-11.10,7.05,.035,.40,2.0,.81,True,'courtyard_wall')
 box('timber',-10.05,5.75,.35,.46,1.55,.12,True,'bench')
