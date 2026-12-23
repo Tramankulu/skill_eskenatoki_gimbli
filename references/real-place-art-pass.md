@@ -1,0 +1,17 @@
+# Real-place scenery: geographic fidelity and painted depth
+
+Use when the requested location exists in the real world. The Rue des Tilleuls template is not a suitable default layout for real towns.
+
+## Source and visual acceptance
+- Obtain a public map or licensed geographic data and street/park photos before modelling. Record source URLs, capture date when known, plan-to-local-coordinate transform, north orientation, scale and known omissions. Trace landmarks, path junctions and water edges first. Label estimated footprints and artistic substitutions. A generic blockout is not a faithful reconstruction.
+- Select a recognizable small slice, with at least two eye-level photographs. Generate concept transformations from these references while retaining their spatial relationships, silhouettes, and actual local architecture. Keep these separate from screenshots.
+- Use project-specific orthographic illustrated sheets (one building type per tile) and painted seamless materials, not generic Normandy assets. Sample the approved palette; vary warm lights, cool shadows, trim and vegetation. Build relief at actual facade features: projecting balcony slabs, railings, sills, roof pitch, dormers and eaves. Do not rely on a painted silhouette that changes implausibly from another angle.
+- Near the player, construct tapered trunks, branching limbs and exposed roots, and attach varying, layered alpha-mask painted leaf clusters to their ends. Use full-tree sprites only at distance. Use organic thick ink contours along key roof, corner, path and stone-bank edges; avoid outlining every triangle or leaf. Layer grasses and shrubs selectively rather than filling the lawn with identical sprites.
+
+## Transfer painted depth into the GLB
+- Use subdivided terrain and path faces in detailed areas (e.g. 0.8–2 m grid, coarse far terrain), with a deterministic local index of painted shadow lobes under trees. Bake warm/cool multipliers into a CORNER FLOAT_COLOR attribute. After adding color data in Blender, reacquire the existing UV layer and color layer handles before writing; use foreach_set on the correct flattened arrays. Export with the active color attribute; verify COLOR_0 on each intended glTF visual primitive and KHR_materials_unlit on intended materials. Alpha foliage uses MASK and a tuned cutoff. Keep shadow geometry/color independent from collisions.
+- The Rust loader must consume vertex colors and multiply by the material/texture factor correctly (linear vs sRGB). Check actual game output: a glTF validator alone cannot verify the loader honors unlit, alpha clipping, or COLOR_0.
+
+## Delivery gate
+- Re-import the **exact combined runtime GLB** and render at least two camera positions matching the real-place references, one opposite angle and an overview. Hide named collider nodes only. Check roof and foliage silhouettes, dark organic contour readability, shadows, repeated textures, empty ground, floating geometry, and landmark proportions. Correct visibly weak close-up elements before calling it finished. If this gate is not satisfied, label the artifact a prototype and specify remaining limitations; never present concept art as proof of model quality.
+- Run walkability, spawn and named-collider validation independently of appearance. Then run the actual game and inspect first-person capture whenever available; state explicitly when only offline validation is possible. Keep a versioned independent map profile rather than overwriting the existing level.
