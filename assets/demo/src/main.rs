@@ -5,11 +5,13 @@ use serde::Deserialize;
 use std::path::Path;
 
 #[derive(Deserialize)]
-struct BoxCollider { min: [f32;3], max: [f32;3] }
+struct BoxCollider { #[serde(default)] id:String, min: [f32;3], max: [f32;3] }
 #[derive(Deserialize)]
 struct Spawn { position:[f32;3] }
 #[derive(Deserialize)]
-struct MapData { colliders:Vec<BoxCollider>, spawns:Vec<Spawn>, #[serde(default)] floor_regions:Vec<[f32;4]> }
+struct WalkSurface { rect:[f32;4], height:f32 }
+#[derive(Deserialize)]
+struct MapData { colliders:Vec<BoxCollider>, spawns:Vec<Spawn>, #[serde(default)] floor_regions:Vec<[f32;4]>, #[serde(default)] walk_surfaces:Vec<WalkSurface> }
 
 const VS:&str = r#"#version 100
 attribute vec3 position;
@@ -74,19 +76,35 @@ fn load_glb(path:&Path)->Vec<Mesh> {
     }
     out
 }
-fn blocked(p:Vec3, boxes:&[BoxCollider], floor:&[[f32;4]])->bool {
-    let radius=0.30;
-    // Test the footprint against the union of floor regions, including shared seams.
-    if !floor.is_empty() {
-        for (dx,dz) in [(0.,0.),(radius,0.),(-radius,0.),(0.,radius),(0.,-radius)] {
-            if !floor.iter().any(|r| p.x+dx>=r[0] && p.x+dx<=r[2] && p.z+dz>=r[1] && p.z+dz<=r[3]) {
-                return true;
-            }
-        }
+const RADIUS:f32=0.30;
+const MAX_STEP:f32=0.205;
+fn inside(r:&[f32;4], x:f32,z:f32)->bool { x>=r[0]-0.00001 && x<=r[2]+0.00001 && z>=r[1]-0.00001 && z<=r[3]+0.00001 }
+fn supported(data:&MapData,x:f32,z:f32,y:f32)->bool {
+    (y.abs()<=MAX_STEP && (data.floor_regions.is_empty() || data.floor_regions.iter().any(|r|inside(r,x,z)))) ||
+    data.walk_surfaces.iter().any(|s|(s.height-y).abs()<=MAX_STEP && inside(&s.rect,x,z))
+}
+fn blocked(p:Vec3, data:&MapData)->bool {
+    for (dx,dz) in [(0.,0.),(RADIUS,0.),(-RADIUS,0.),(0.,RADIUS),(0.,-RADIUS)]{
+        if !supported(data,p.x+dx,p.z+dz,p.y){return true;}
     }
-    boxes.iter().any(|b| b.max[1]>0.10 && b.min[1]<1.8 &&
-        p.x+radius>b.min[0] && p.x-radius<b.max[0] &&
-        p.z+radius>b.min[2] && p.z-radius<b.max[2])
+    data.colliders.iter().any(|b| b.max[1]>p.y+0.10 && b.min[1]<p.y+1.8 &&
+        !(b.id.starts_with("walk_surface_") && b.max[1]<=p.y+MAX_STEP) &&
+        p.x+RADIUS>b.min[0]+0.00001 && p.x-RADIUS<b.max[0]-0.00001 &&
+        p.z+RADIUS>b.min[2]+0.00001 && p.z-RADIUS<b.max[2]-0.00001)
+}
+fn move_step(feet:Vec3, delta:Vec3,data:&MapData)->Vec3 {
+    let dst=feet+delta;
+    let mut heights=Vec::new();
+    if feet.y.abs()<=MAX_STEP && (data.floor_regions.is_empty() || data.floor_regions.iter().any(|r|inside(r,dst.x,dst.z))){heights.push(0.0);}
+    for s in &data.walk_surfaces {
+        if (s.height-feet.y).abs()<=MAX_STEP && inside(&s.rect,dst.x,dst.z){heights.push(s.height);}
+    }
+    heights.sort_by(|a,b|b.total_cmp(a));
+    for h in heights {
+        let p=vec3(dst.x,h,dst.z);
+        if !blocked(p,data){return p;}
+    }
+    feet
 }
 #[macroquad::main("Rue des Tilleuls - Eginbeharraren Deia")]
 async fn main() {
@@ -113,8 +131,8 @@ async fn main() {
         if is_key_down(KeyCode::D){v+=right;}
         if is_key_down(KeyCode::A)||is_key_down(KeyCode::Q){v-=right;}
         let v=v.normalize_or_zero()*3.4*dt;
-        let x=feet+vec3(v.x,0.,0.);if !blocked(x,&data.colliders,&data.floor_regions){feet=x;}
-        let z=feet+vec3(0.,0.,v.z);if !blocked(z,&data.colliders,&data.floor_regions){feet=z;}
+        feet=move_step(feet,vec3(v.x,0.,0.),&data);
+        feet=move_step(feet,vec3(0.,0.,v.z),&data);
         if is_key_pressed(KeyCode::R){feet=Vec3::from_array(data.spawns[0].position);yaw=0.;pitch=0.;}
         let eye=feet+vec3(0.,1.68,0.);let dir=vec3(yaw.sin()*pitch.cos(),pitch.sin(),-yaw.cos()*pitch.cos());
         clear_background(SKYBLUE);

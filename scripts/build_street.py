@@ -11,9 +11,10 @@ sys.path.insert(0,str(root/'source'))
 from interior_module import furnish
 from plaza_module import place_plaza
 from organic_module import roof, bent_trunk
+from loft_module import loft
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 for m in list(bpy.data.materials):bpy.data.materials.remove(m)
-B=defaultdict(lambda:[[],[],[]]);M={};C=[]
+B=defaultdict(lambda:[[],[],[]]);M={};C=[];WALK=[]
 def load_pixels(p):
  im=bpy.data.images.load(str(p),check_existing=True);w,h=im.size[:];ar=np.empty(w*h*4,dtype=np.float32);im.pixels.foreach_get(ar);return ar.reshape(h,w,4)
 facs=load_pixels(root/'source/facades_atlas.png');surfs=load_pixels(root/'source/surfaces_atlas.png');fol=load_pixels(root/'source/foliage_atlas.png')
@@ -70,6 +71,13 @@ if room_atlas.exists():
   if n=='terracotta':mat('terracotta_light',artpix);mat('terracotta_deep',tint(artpix,(.53,.61,.75)))
 else:
  for n,base in [('cupboard_art','timber_shade'),('hearth_art','stone_shade'),('rug_art','timber'),('terracotta','stone_shade'),('terracotta_light','stone'),('terracotta_deep','stone_shade')]:M[n]=M[base]
+loft_atlas=root/'source/loft_atlas.png'
+if loft_atlas.exists():
+ art=load_pixels(loft_atlas)
+ for i,n in enumerate(['loft_window','loft_quilt','loft_linen','loft_chest']):
+  mat(n,crop(art,i//2,i%2))
+else:
+ for n,base in [('loft_window','interior_plaster'),('loft_quilt','rug_art'),('loft_linen','interior_plaster'),('loft_chest','cupboard_art')]:M[n]=M[base]
 # painted plants as cropped alpha sprites; preserve green/yellow forms, remove pale halos
 for i in [0,1,2,3,4,5,6,7]:
  p=crop(fol,i//4,i%4,2,4);r,g,b=p[:,:,0],p[:,:,1],p[:,:,2];s=np.maximum(np.maximum(r,g),b)-np.minimum(np.minimum(r,g),b)
@@ -104,7 +112,7 @@ def sprite(m,x,y,z,w,h,ang,cross=True):
  for a in ([ang,ang+math.pi/2] if cross else [ang]):
   dx=math.cos(a)*w/2;dy=math.sin(a)*w/2;face(m,[(x-dx,y-dy,z),(x+dx,y+dy,z),(x+dx,y+dy,z+h),(x-dx,y-dy,z+h)],[(0,0),(1,0),(1,1),(0,1)])
 # Geometry and ink rims. Facade plane is whole painted drawing UV, not a tiled wall.
-def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish='limestone',ivy=False,interior='basic'):
+def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish='limestone',ivy=False,interior='basic',upper_floor=False):
  ca=round(math.cos(math.radians(rot)));sa=round(math.sin(math.radians(rot)))
  def q(a,b,c):return(x+a*ca-b*sa,y+a*sa+b*ca,c)
  def f(m,pts,uv=None,scale=1.3):face(m,[q(*p) for p in pts],uv,scale)
@@ -139,8 +147,9 @@ def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish=
 
   f('terracotta' if interior=='kitchen' else 'timber_shade',[(-w/2+.1,-d/2,.024),(w/2-.1,-d/2,.024),(w/2-.1,d/2-.1,.024),(-w/2+.1,d/2-.1,.024)],scale=1.7)
   zc=2.95
-  f('timber_shade',[(-w/2,-d/2,zc),(-w/2,d/2,zc),(w/2,d/2,zc),(w/2,-d/2,zc)])
-  for yy in [-1.6,0,1.6]:b('timber_shade',0,yy,zc-.17,w-.05,.17,.19)
+  if not upper_floor:
+   f('timber_shade',[(-w/2,-d/2,zc),(-w/2,d/2,zc),(w/2,d/2,zc),(w/2,-d/2,zc)])
+   for yy in [-1.6,0,1.6]:b('timber_shade',0,yy,zc-.17,w-.05,.17,.19)
   for sx in [-1,1]:
    b('interior_plaster' if interior!='basic' else 'stone_shade',sx*(w/2-.14),0,.05,.22,d-.10,zc-.05)
    b('darkwood',sx*(w/2-.27),0,.06,.085,d-.30,.15)
@@ -157,7 +166,12 @@ def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish=
   # Painted incoming sunlight on the floor, same coordinate frame as the doorway.
   if interior=='kitchen':
    f('terracotta_light',[(x0,-d/2+.25,.033),(x1,-d/2+.25,.033),(x1+.85,-.45,.033),(x0+.38,-.45,.033)],scale=1.7)
-  furnish(interior,w,d,f,b,lambda label,*dims:local_collider(id+'_'+label,*dims),lambda m,a,bb,r1,r2,sides=12:tube(m,q(*a),q(*bb),r1,r2,sides))
+  furnish(interior,w,d,f,b,lambda label,*dims:local_collider(id+'_'+label,*dims),lambda m,a,bb,r1,r2,sides=12:tube(m,q(*a),q(*bb),r1,r2,sides),upper_floor=upper_floor)
+  if upper_floor:
+   def register_surface(x0,x1,y0,y1,z):
+    pts=[q(xx,yy,z) for xx in (x0,x1) for yy in (y0,y1)]
+    WALK.append({'rect':[min(p[0] for p in pts),min(-p[1] for p in pts),max(p[0] for p in pts),max(-p[1] for p in pts)],'height':z})
+   loft(w,d,h,f,b,lambda label,*dims:local_collider(('walk_surface_' if label.startswith('walk_surface_') else '')+id+'_'+label,*dims),register_surface)
  elif damage and cfg.get('organic_silhouettes',False):
   # Missing top section: preserve the lower solid wall and paint the exposed
   # thickness. UVs retain the original artwork, no stretching into the hole.
@@ -413,7 +427,7 @@ for c in C:
 me=bpy.data.meshes.new('colliders');me.from_pydata(vs,[],fs);me.update();o=bpy.data.objects.new('COLLISIONS',me);bpy.context.collection.objects.link(o)
 for x in bpy.context.selected_objects:x.select_set(False)
 o.select_set(True);bpy.ops.export_scene.gltf(filepath=str(A/(slug+'_collision.glb')),export_format='GLB',use_selection=True,export_yup=True,export_materials='NONE');o.hide_render=True;o.hide_set(True);o.select_set(False)
-j={'name':cfg['name'],'axis':'glTF: +Y up, +X east, +Z south','units':'m','colliders':C,'spawns':cfg['spawns'],'checkpoints':cfg['checkpoints'],'floor_regions':[[x0,-y1,x1,-y0] for x0,y0,x1,y1 in cfg.get('floor_regions',[cfg['bounds_xy']])],'camera_eye_height':1.68,'player_radius':.30,'walkable':'street, T junction, side courtyard, kitchen, store and east plaza'}
+j={'name':cfg['name'],'axis':'glTF: +Y up, +X east, +Z south','units':'m','colliders':C,'spawns':cfg['spawns'],'checkpoints':cfg['checkpoints'],'floor_regions':[[x0,-y1,x1,-y0] for x0,y0,x1,y1 in cfg.get('floor_regions',[cfg['bounds_xy']])],'walk_surfaces':WALK,'camera_eye_height':1.68,'player_radius':.30,'walkable':'street, T junction, side courtyard, kitchen, store and east plaza'}
 (A/(slug+'.json')).write_text(json.dumps(j,indent=2))
 # No camera projection or postprocessed conceptual image: real render of actual unlit geometry.
 sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=12;sc.cycles.use_denoising=False;sc.render.threads_mode='FIXED';sc.render.threads=8

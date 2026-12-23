@@ -3,7 +3,7 @@ The caller supplies face/box/collision callbacks with the same local transform.
 No dependence on Blender or world coordinates; furniture blockers are registered
 at generation time from their actual dimensions.
 """
-def furnish(kind,w,d,face,box,collide,round_prop):
+def furnish(kind,w,d,face,box,collide,round_prop,upper_floor=False):
     def contact(x,y,width,depth):
         # Paint broad contact shades directly on the floor, no postprocessing.
         shade='terracotta_deep' if kind=='kitchen' else 'timber_deep'
@@ -46,8 +46,8 @@ def furnish(kind,w,d,face,box,collide,round_prop):
         round_prop('stone_edge',(cx,cy,1.26),(cx,cy,1.29),.066,.082)
         floor_art('rug_art',.55,-.03,1.68,2.45)
     elif kind=='store':
-        solid('crate_a',w/2-.74,d/2-.75,.05,.93,.95,.74)
-        solid('crate_b',w/2-.72,d/2-1.8,.05,.86,.83,.62)
+        if not upper_floor:solid('crate_a',w/2-.74,d/2-.75,.05,.93,.95,.74)
+        if not upper_floor:solid('crate_b',w/2-.72,d/2-1.8,.05,.86,.83,.62)
         # Painted low shelf, separate box collision only at the ground.
         x=-w/2+.61;y=.0
         solid('stock_shelf',x,y,.05,.71,1.8,.95)

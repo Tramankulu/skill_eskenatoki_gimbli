@@ -38,6 +38,9 @@ def check(config, directory):
         require(kind=='basic' or (house.get('enter') and house['w']>=5.6 and house['d']>=4.8),'Interior preset needs a calibrated open house of at least 5.6 × 4.8 m: '+ident)
         require(kind=='basic' or (directory/'interior_atlas.png').exists(),'Missing interior_atlas.png: '+ident)
         require(not (config.get('organic_silhouettes',False) and house.get('enter') and house.get('damage')),'Damaged open house requires an explicit interior redesign: '+ident)
+        require(type(house.get('upper_floor',False)) is bool,'upper_floor must be boolean: '+ident)
+        if house.get('upper_floor'):require((directory/'loft_atlas.png').is_file(),'Missing loft_atlas.png: '+ident)
+        if house.get('upper_floor'):require(house.get('enter') and kind=='store' and house['w']>=6.6 and house['d']>=6.0 and house['h']>=5.8 and not house.get('damage'),'Loft needs intact accessible store, minimum 6.6 × 6.0 × 5.8 m: '+ident)
         if house.get('enter'):
             a,b=(house['w'],house['d']) if house['rot']%180==0 else (house['d'],house['w'])
             x,y=house['x'],house['y']

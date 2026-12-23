@@ -1,5 +1,5 @@
 {
-  "name": "Rue des Tilleuls \u2014 0.8",
+  "name": "Rue des Tilleuls \u2014 0.9",
   "slug": "rue_des_tilleuls",
   "seed": 741944,
   "bounds_xy": [
@@ -124,7 +124,8 @@
       "enter": true,
       "side_finish": "plaster",
       "ivy": false,
-      "interior": "store"
+      "interior": "store",
+      "upper_floor": true
     },
     {
       "id": "junction_east",
@@ -396,6 +397,30 @@
         0,
         -24.6
       ]
+    },
+    {
+      "id": "loft_stair_entry",
+      "position": [
+        -1.6,
+        0,
+        -28.35
+      ]
+    },
+    {
+      "id": "loft_landing",
+      "position": [
+        0.22,
+        2.7,
+        -32.83
+      ]
+    },
+    {
+      "id": "loft_room",
+      "position": [
+        -1.85,
+        2.7,
+        -30.4
+      ]
     }
   ],
   "cameras": [
@@ -538,6 +563,34 @@
         2.1
       ],
       "lens": 22
+    },
+    {
+      "id": "escalera",
+      "pos": [
+        -0.35,
+        27.85,
+        1.72
+      ],
+      "target": [
+        0.28,
+        31.7,
+        3.8
+      ],
+      "lens": 20
+    },
+    {
+      "id": "altillo",
+      "pos": [
+        -1.85,
+        32.4,
+        4.42
+      ],
+      "target": [
+        -2.15,
+        28.2,
+        4.0
+      ],
+      "lens": 19
     }
   ],
   "props": {

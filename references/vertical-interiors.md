@@ -1,0 +1,11 @@
+# Reusable two-level interior
+
+Set `upper_floor: true` only on an intact, enterable `interior: "store"` house (art 0 doorway). Minimum local dimensions 6.6 × 6.0 × 5.8 m. Preflight rejects incompatible houses. The local geometry uses the same 90° rotations as the exterior. Maintain clearance from boundaries.
+
+`loft_module.py` creates a left-hand loft and rear landing at 2.7 m, 14 treads (0.193 m rise, 0.30 m run), a guarded opening, upper walls and ceiling, furnishings. The single-level ceiling and right ground crates are removed so the stairs are unobstructed. The guardrail uses a conservative rectangular collider. The closed painted window is decorative, not a real opening. Provide source/loft_atlas.png: 2×2 original artwork, TL window, TR quilt, BL pillow linen, BR chest front. The whole-window illustration is applied to an actual wall panel, without pretending to have a view outside.
+
+Every walkable tread/platform emits an AABB and a `walk_surfaces` record with a game-space X/Z rectangle and top height. Ground support remains union of floor_regions at height zero. The Macroquad example selects supported heights within 0.205 m of current feet; checks center and four radius samples and height-dependent AABB body clearance. Only designated walk_surface boxes may be stepped onto; furniture remains solid. No jump, gravity or free fall: the example follows supported discrete surfaces and stops at sharp drops. Do not treat this as a general physics engine.
+
+Offline validation builds an independent 10 cm graph per surface height, with 0.30 m radius, 1.8 m body clearance and 0.205 m max step; it verifies all spawns/checkpoints and ground room thresholds/centers. Elevated checkpoints also replay the actual geometry movement rules in Python in <=5 cm increments, up and back. Report results separately from compiled Rust tests. Add a named upper checkpoint at the declared floor height, not camera eye height, and first-person camera at floor + 1.72 m. Both stair bottom and landing need clearance of at least 0.60 m; if a route fails, fix dimensions and rerun instead of waiving the validation.
+
+Keep per-surface height layers for multiple floors; do not merge them into a single X/Z mask. Area is an approximate count of reachable cells across heights, not architectural gross floor area.
