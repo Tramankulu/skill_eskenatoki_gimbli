@@ -5,6 +5,10 @@ description: Create and iteratively improve original walkable 3D FPS environment
 
 # Crear escenarios anime
 
+## Mandatory artistic and technical contract
+
+Before creating a resource, read [direccion-artistica.md](references/direccion-artistica.md) and [recursos-deia.md](references/recursos-deia.md). Match the approved illustration's actual color samples, painterly surface treatment, organic thick ink outlines, and warm/cool shadows. Keep a palette sheet per asset; never substitute generic photographic or PBR materials. For characters and first-person props, preserve the same palette across poses and viewpoints. A technically valid mesh that does not resemble the approved illustration is not accepted. The original game currently uses a named-node scene GLB and fixed catalog roles, not an unrestricted modular registry. Do not equate the standalone demo with integration in the original game.
+
 ## Workflow
 
 1. Inspect the user's approved reference art and last playable release. Preserve the artistic direction; create original layouts, not exact copies of commercial maps. Art concepts are not model screenshots.

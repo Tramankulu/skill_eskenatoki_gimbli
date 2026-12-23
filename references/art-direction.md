@@ -8,3 +8,8 @@
 - Blender scene uses X east, Y north, Z up; meters. GLB/JSON use X east, Y up, Z south (Blender [x,y,z]→[x,z,-y]). Houses in Blender ground coordinates; w is facade width, d depth, h eave height, rot 0/90/180/270. Cameras use Blender coords; `spawns` and `checkpoints` use game coords. Bounds format [xmin,ymin,xmax,ymax]. Boundary boxes [x,y,w,d] centered in Blender XY.
 - Include at least two genuine eye-level views in opposing directions and a view of any new feature. Actual GLB previews are from Blender re-import; sky is the same painted environment texture as the separate sky GLB, not a pasted image. Neither those previews nor concept art are claims about runtime frame rate or game rendering.
 - Keep fixed seed for deterministic scenery. The validation script checks GLB headers, unlit materials, transparency metadata, collision triangle counts, and reachability on a 10 cm 2D grid for radius 0.30 m; it cannot detect every visual issue or vertical collision.
+
+
+## Mandatory acceptance gate
+
+Read [direccion-artistica.md](direccion-artistica.md) before generating any atlas. Use actual color swatches sampled from the approved concepts, not a generic anime palette. Thick inked borders are the default. Keep the swatches and corresponding reference ID with the editable source and check both the GLB re-import and actual engine render. Reject textures that merely look photorealistic with a toon filter.

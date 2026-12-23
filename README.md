@@ -2,6 +2,13 @@
 
 Skill `crear-escenarios-anime` v2.0 para crear escenarios 3D originales, ilustrados y transitables, para Eginbeharraren Deia (Rust + Macroquad).
 
+## Estándar artístico y técnico para ampliar el juego
+
+- [Dirección artística obligatoria: texturas pintadas, colores de las ilustraciones y trazos gruesos](references/direccion-artistica.md).
+- [Contratos de integración GLB de escenarios, armas y personajes y plan de extensibilidad de Rust/Macroquad](references/recursos-deia.md).
+
+El aspecto de dibujo animado y la coherencia de la paleta son requisitos de aceptación, no efectos opcionales. La guía distingue el soporte actual de las ampliaciones de motor pendientes.
+
 ## Demostración · Rue des Tilleuls v1.4
 
 ![Contorno grueso](docs/img/rue-des-tilleuls-v14-calle.jpg)
