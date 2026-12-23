@@ -1,7 +1,7 @@
 """Small regression tests for the reusable outline generator, run without Blender."""
 import unittest
 import numpy as np
-from ink_module import feature_edges,foliage_rim,draw_stroke
+from ink_module import feature_edges,foliage_rim,draw_stroke,resolve_linework
 import random
 
 def bucket(faces):
@@ -30,6 +30,15 @@ class InkTests(unittest.TestCase):
         draw_stroke(lambda m,p:out.append(p),(0,0,1),(2,0,1),.01,random.Random(1),'ink')
         self.assertEqual(len(out),4)
         self.assertTrue(all(len(p)==4 for p in out))
+    def test_bold_default(self):
+        default=resolve_linework({})
+        self.assertEqual(default['structure_radius_m'],.045)
+        self.assertEqual(default['detail_radius_m'],.030)
+        self.assertEqual(default['foliage_rim_px'],6)
+        self.assertIsNone(resolve_linework({'linework':False}))
+        self.assertEqual(resolve_linework({'linework':{'detail_radius_m':.009}})['detail_radius_m'],.009)
+        self.assertEqual(resolve_linework({'linework':{'detail_radius_m':.009}})['structure_radius_m'],.045)
+        with self.assertRaises(ValueError):resolve_linework({'linework':{'typo':1}})
     def test_budget(self):
         a,b,c,d=(0,0,1),(1,0,1),(1,1,1),(0,1,1)
         e,f,g,h=(0,0,2),(1,0,2),(1,1,2),(0,1,2)

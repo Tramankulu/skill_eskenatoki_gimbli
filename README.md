@@ -1,38 +1,45 @@
 # Eskenatoki Gimbli
 
-Skill `crear-escenarios-anime` v1.9 para crear escenarios 3D originales, ilustrados y transitables, para Eginbeharraren Deia (Rust + Macroquad).
+Skill `crear-escenarios-anime` v2.0 para crear escenarios 3D originales, ilustrados y transitables, para Eginbeharraren Deia (Rust + Macroquad).
 
-## Demostración · Rue des Tilleuls v1.3
+## Demostración · Rue des Tilleuls v1.4
 
-![Calle con trazos de tinta](docs/img/rue-des-tilleuls-v13-calle.jpg)
+![Contorno grueso](docs/img/rue-des-tilleuls-v14-calle.jpg)
 
-*Vistas reales del modelo GLB reimportado en Blender, no ilustraciones conceptuales ni capturas del motor en ejecución.*
+*Vistas reales del modelo GLB reimportado en Blender, no ilustraciones conceptuales ni capturas del motor.*
 
-### Comparación de contornos
-Izquierda v1.2; derecha v1.3. Misma cámara, recortes al mismo tamaño.
+### Comparación · v1.3 (izquierda) y v1.4 (derecha)
 
-![Antes y después](docs/img/rue-des-tilleuls-v13-comparativa.jpg)
+![Antes y después](docs/img/rue-des-tilleuls-v14-comparativa.jpg)
 
 | Calle ajardinada | Plaza |
 | --- | --- |
-| ![Jardín](docs/img/rue-des-tilleuls-v13-jardin.jpg) | ![Plaza](docs/img/rue-des-tilleuls-v13-plaza.jpg) |
+| ![Jardín](docs/img/rue-des-tilleuls-v14-jardin.jpg) | ![Plaza](docs/img/rue-des-tilleuls-v14-plaza.jpg) |
 
-![Ruina](docs/img/rue-des-tilleuls-v13-ruina.jpg)
+**Novedad de la skill v2.0:** contorno grueso activado por defecto incluso si no se configura linework. Radio nominal estructural 20 → 45 mm, detalles 13 → 30 mm, borde de vegetación 3 → 6 px de textura. Tinta oscura cálida/fría. Ajustes parciales permitidos y `"linework": false` para desactivarlo. Los radios explícitos de configuraciones anteriores se respetan. Los bordes son estáticos, de grosor en el mundo y no constantes en pantalla.
 
-**Novedades de la skill v1.9:** 1.600 aristas automáticas de línea y 408 segmentos manuales. Cintas cruzadas de tinta cálida/fría, grosor variable, contornos internos de vegetación preservando alfa, selección por ángulo, presupuesto de geometría, pruebas unitarias, pipeline de Blender con detección de errores. Sin filtro de pantalla.
-
-| Datos | v1.2 | v1.3 |
+| Datos | v1.3 | v1.4 |
 | --- | ---: | ---: |
-| Edificios incluyendo ruina | 28 | 28 |
-| Triángulos visuales | 52.684 | 65.676 |
-| Texturas integradas | 61 | 61 |
+| Aristas automáticas | 1.600 | 1.600 |
+| Segmentos adicionales | 408 | 408 |
+| Triángulos visuales | 65.676 | 65.676 |
+| Texturas | 61 | 61 |
 | Cajas de colisión | 184 | 184 |
-| Puntos de control comunicados | 23/23 | 23/23 |
+| Puntos comunicados | 23/23 | 23/23 |
 | Superficie accesible estimada | 1.321,71 m² | 1.321,71 m² |
 
-Dos rutas independientes verificadas: directa 33,2 m y norte 49,8 m. Cero celdas alcanzables fuera del suelo. Regeneración independiente idéntica (métricas de recorrido y recuento de tinta), colisiones, apoyos y puntos sin cambios. No se ha compilado ni ejecutado el ejemplo Rust/Macroquad; no hay medición de rendimiento. Contornos estáticos y selectivos, no detección dinámica de silueta. 
+Mismas colisiones y conectividad. Dos rutas de 33,2 m y 49,8 m. Regeneración independiente idéntica (métricas y recuentos), cinco pruebas unitarias aprobadas. No se ha compilado ni ejecutado Rust/Macroquad; no hay medición de rendimiento.
 
-Consulta [contornos de tinta](references/ink-contours.md), [luz pintada y regresión](references/painted-lighting.md), [bucle y ruinas](references/loop-and-ruins.md), [módulos de barrio](references/district-modules.md), [interiores de varias alturas](references/vertical-interiors.md), [siluetas orgánicas](references/organic-silhouettes.md), [configuración](assets/scene.json), [interiores](references/interiors.md) y [plazas](references/plazas.md).
+Consulta [contornos gruesos](references/ink-contours.md), [luz pintada y regresión](references/painted-lighting.md), [bucle y ruinas](references/loop-and-ruins.md), [módulos de barrio](references/district-modules.md), [interiores de varias alturas](references/vertical-interiors.md), [siluetas orgánicas](references/organic-silhouettes.md), [configuración](assets/scene.json), [interiores](references/interiors.md) y [plazas](references/plazas.md).
+
+<details>
+<summary>Galería de la versión anterior v1.3</summary>
+
+![Calle](docs/img/rue-des-tilleuls-v13-calle.jpg)
+![Comparativa](docs/img/rue-des-tilleuls-v13-comparativa.jpg)
+![Plaza](docs/img/rue-des-tilleuls-v13-plaza.jpg)
+
+</details>
 
 <details>
 <summary>Galería de la versión anterior v1.2</summary>
@@ -84,14 +91,14 @@ Invoca `/crear-escenarios-anime` en Claude Code. Para otros asistentes que admit
 
 ## Generar la calle de ejemplo
 
-Necesita Blender 4.x con NumPy, Python 3 con NumPy y el archivo de recursos gráficos `Rue_des_Tilleuls_v1.3.zip` (se proporciona aparte; no está incluido en este repositorio). Desde la raíz de la skill:
+Necesita Blender 4.x con NumPy, Python 3 con NumPy y el archivo de recursos gráficos `Rue_des_Tilleuls_v1.4.zip` (se proporciona aparte; no está incluido en este repositorio). Desde la raíz de la skill:
 
 ```bash
-python3 scripts/bootstrap.py --archive /ruta/Rue_des_Tilleuls_v1.3.zip --destination /ruta/nuevo-escenario
+python3 scripts/bootstrap.py --archive /ruta/Rue_des_Tilleuls_v1.4.zip --destination /ruta/nuevo-escenario
 bash scripts/run_pipeline.sh /ruta/nuevo-escenario
 ```
 
-También puedes preparar otro proyecto con `--assets-dir /ruta/escenario-existente` en lugar de `--archive`. Consulta `references/scene-config.md`, `references/art-direction.md` `references/interiors.md`  `references/plazas.md`  `references/organic-silhouettes.md`  `references/vertical-interiors.md` y `references/district-modules.md`. La plantilla v1.3 ha pasado las pruebas de conectividad y reimportación de GLB en Blender. El ejemplo Rust/Macroquad aún no se ha compilado en el entorno de creación.
+También puedes preparar otro proyecto con `--assets-dir /ruta/escenario-existente` en lugar de `--archive`. Consulta `references/scene-config.md`, `references/art-direction.md` `references/interiors.md`  `references/plazas.md`  `references/organic-silhouettes.md`  `references/vertical-interiors.md` y `references/district-modules.md`. La plantilla v1.4 ha pasado las pruebas de conectividad y reimportación de GLB en Blender. El ejemplo Rust/Macroquad aún no se ha compilado en el entorno de creación.
 
 
 Para ampliar una configuración compatible sin sobrescribirla:

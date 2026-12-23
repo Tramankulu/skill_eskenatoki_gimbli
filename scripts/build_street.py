@@ -15,8 +15,8 @@ from loft_module import loft
 from arch_module import place_arches, lane_details
 from ruin_module import place_ruins,place_garden_beds
 from painted_details import painted_shadows,rear_shutters
-from ink_module import apply_ink,foliage_rim,circle_path,explicit_ink
-linework=cfg.get('linework');ink_paths=[]
+from ink_module import apply_ink,foliage_rim,circle_path,explicit_ink,resolve_linework
+linework=resolve_linework(cfg);ink_paths=[]
 def add_ink_path(points,kind='detail',closed=False):
  if linework:ink_paths.append((points,kind,closed))
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
@@ -451,12 +451,13 @@ for i in range(4):face('slate_shade' if i in [1,2] else 'slate',[base[i],base[(i
 tube('ink',(1.2,36.4,14.5),(1.2,36.4,15.15),.025,.018,6)
 # World-space ink lines are added after all bound geometry, not to the physics mesh.
 if linework:
- mat('ink_warm_line',color=(.055,.037,.023))
- mat('ink_cool_line',color=(.037,.044,.058))
+ mat('ink_warm_line',color=(.037,.025,.018))
+ mat('ink_cool_line',color=(.023,.029,.039))
  report=apply_ink(B,face,linework,cfg['seed'])
  report['manual_segments']=explicit_ink(face,ink_paths,linework,cfg['seed'])
  (A/'ink_report.json').write_text(json.dumps(report,indent=2))
  print('INK',report)
+elif (A/'ink_report.json').exists():(A/'ink_report.json').unlink()
 # create meshes
 for m,(vs,fs,us) in B.items():
  if not fs:continue

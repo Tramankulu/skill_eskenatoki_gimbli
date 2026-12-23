@@ -3,6 +3,22 @@ Extract only hard feature edges of original polygons; never triangle diagonals.
 """
 import math,random,collections
 
+# Strong illustrated contour is the default for new and unspecified scenes.
+BOLD_LINEWORK = {
+    'crease_degrees':58,'min_edge_m':.24,
+    'structure_radius_m':.045,'detail_radius_m':.030,
+    'foliage_rim_px':6,'foliage_strength':.84,'max_edges':1600,
+}
+
+def resolve_linework(config):
+    """Default to bold. Partial dict overrides allowed; explicit false disables."""
+    value=config.get('linework',{})
+    if value is False:return None
+    if not isinstance(value,dict):raise ValueError('linework must be an object or false')
+    extra=set(value)-set(BOLD_LINEWORK)
+    if extra:raise ValueError('Unknown linework field: '+', '.join(sorted(extra)))
+    return {**BOLD_LINEWORK,**value}
+
 def minus(a,b):return tuple(x-y for x,y in zip(a,b))
 def plus(a,b):return tuple(x+y for x,y in zip(a,b))
 def times(a,k):return tuple(x*k for x in a)
