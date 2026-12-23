@@ -45,6 +45,16 @@ def furnish(kind,w,d,face,box,collide,round_prop,upper_floor=False):
         round_prop('brick',(cx,cy,1.15),(cx,cy,1.26),.125,.065)
         round_prop('stone_edge',(cx,cy,1.26),(cx,cy,1.29),.066,.082)
         floor_art('rug_art',.55,-.03,1.68,2.45)
+    elif kind=='workshop':
+        # Workbench, cabinet, wooden stools and spare crates; leave central route open.
+        solid('workbench',w/2-.65,.30,.05,.92,2.50,.90,'timber_shade')
+        box('timber',w/2-.65,.30,.95,1.02,2.60,.10)
+        for sy in (-.60,.25,.93):
+            box('timber_deep',w/2-.65,.30+sy,1.055,.45,.32,.13)
+        solid('tool_chest',w/2-.74,d/2-.69,.05,1.03,.82,.70,'timber')
+        solid('stool',-w/2+.92,-.50,.05,.62,.62,.55,'timber')
+        solid('crate',-w/2+.70,1.00,.05,.84,.83,.68,'timber_shade')
+        floor_art('rug_art',.05,.10,1.35,2.15)
     elif kind=='store':
         if not upper_floor:solid('crate_a',w/2-.74,d/2-.75,.05,.93,.95,.74)
         if not upper_floor:solid('crate_b',w/2-.72,d/2-1.8,.05,.86,.83,.62)

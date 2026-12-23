@@ -12,6 +12,7 @@ from interior_module import furnish
 from plaza_module import place_plaza
 from organic_module import roof, bent_trunk
 from loft_module import loft
+from arch_module import place_arches, lane_details
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 for m in list(bpy.data.materials):bpy.data.materials.remove(m)
 B=defaultdict(lambda:[[],[],[]]);M={};C=[];WALK=[]
@@ -42,6 +43,7 @@ ink=load_pixels(ink_path) if cfg.get('organic_silhouettes',False) and ink_path.e
 facade_atlases=[facs]
 if (root/'source/facades_extra_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_extra_atlas.png'))
 if (root/'source/facades_plaza_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_plaza_atlas.png'))
+if (root/'source/facades_lane_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_lane_atlas.png'))
 for k,atlas in enumerate(facade_atlases):
  for i in range(4):
   p=crop(atlas,i//2,i%2);index=k*4+i
@@ -112,7 +114,7 @@ def sprite(m,x,y,z,w,h,ang,cross=True):
  for a in ([ang,ang+math.pi/2] if cross else [ang]):
   dx=math.cos(a)*w/2;dy=math.sin(a)*w/2;face(m,[(x-dx,y-dy,z),(x+dx,y+dy,z),(x+dx,y+dy,z+h),(x-dx,y-dy,z+h)],[(0,0),(1,0),(1,1),(0,1)])
 # Geometry and ink rims. Facade plane is whole painted drawing UV, not a tiled wall.
-def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish='limestone',ivy=False,interior='basic',upper_floor=False):
+def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish='limestone',ivy=False,interior='basic',upper_floor=False,balcony=False):
  ca=round(math.cos(math.radians(rot)));sa=round(math.sin(math.radians(rot)))
  def q(a,b,c):return(x+a*ca-b*sa,y+a*sa+b*ca,c)
  def f(m,pts,uv=None,scale=1.3):face(m,[q(*p) for p in pts],uv,scale)
@@ -213,6 +215,17 @@ def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish=
  for u in [.25,.74]:
   b(st,(u-.5)*w,-d/2-.085,.632*h,.19*w,.14,.048)
   b('ink',(u-.5)*w,-d/2-.085,.626*h,.19*w,.12,.016)
+ if balcony:
+  # Raised closed-window balcony, decorative, no access from interior.
+  z=h*.60;yy=-d/2-.38
+  b('stone_shade',0,yy,z-.13,w*.55,.76,.13)
+  b('darkwood',0,yy-.34,z+.78,w*.55,.055,.06)
+  for k in range(13):
+   xx=-w*.265+k*w*.53/12
+   b('metal',xx,yy-.34,z,.027,.035,.78)
+  for side in (-1,1):
+   b('metal',side*w*.265,yy,z+.78,.04,.68,.06)
+   for k in range(4):b('metal',side*w*.265,yy-.26+k*.17,z,.035,.035,.78)
  # sloped roof with ragged roof edge; ridge along x. One shed has missing front roof panel.
  ridge=h+1.9+rng.uniform(-.25,.25);e=.36
  if cfg.get('organic_silhouettes',False):
@@ -372,6 +385,8 @@ for cx,cy,sx,sy in cfg.get('props',{}).get('dapple_patches',[]):
   pts=[(x+math.cos(k*math.tau/7)*rr*local.uniform(.65,1.15),y+math.sin(k*math.tau/7)*rr*.74) for k in range(7)]
   road_poly('street_painted_shade',pts,.020+j*.000005)
 place_plaza(cfg.get('props',{}),face,box,tube,collider)
+place_arches(cfg.get('props',{}),face,box,collider)
+lane_details(cfg.get('props',{}),road_poly,box)
 # Courtyard props and a low wall framing opening without blocking passage.
 box('stone_shade',-11.10,7.05,.035,.40,2.0,.81,True,'courtyard_wall')
 box('timber',-10.05,5.75,.35,.46,1.55,.12,True,'bench')
@@ -427,7 +442,7 @@ for c in C:
 me=bpy.data.meshes.new('colliders');me.from_pydata(vs,[],fs);me.update();o=bpy.data.objects.new('COLLISIONS',me);bpy.context.collection.objects.link(o)
 for x in bpy.context.selected_objects:x.select_set(False)
 o.select_set(True);bpy.ops.export_scene.gltf(filepath=str(A/(slug+'_collision.glb')),export_format='GLB',use_selection=True,export_yup=True,export_materials='NONE');o.hide_render=True;o.hide_set(True);o.select_set(False)
-j={'name':cfg['name'],'axis':'glTF: +Y up, +X east, +Z south','units':'m','colliders':C,'spawns':cfg['spawns'],'checkpoints':cfg['checkpoints'],'floor_regions':[[x0,-y1,x1,-y0] for x0,y0,x1,y1 in cfg.get('floor_regions',[cfg['bounds_xy']])],'walk_surfaces':WALK,'camera_eye_height':1.68,'player_radius':.30,'walkable':'street, T junction, side courtyard, kitchen, store and east plaza'}
+j={'name':cfg['name'],'axis':'glTF: +Y up, +X east, +Z south','units':'m','colliders':C,'spawns':cfg['spawns'],'checkpoints':cfg['checkpoints'],'floor_regions':[[x0,-y1,x1,-y0] for x0,y0,x1,y1 in cfg.get('floor_regions',[cfg['bounds_xy']])],'walk_surfaces':WALK,'camera_eye_height':1.68,'player_radius':.30,'walkable':'street, T junction, side courtyard, kitchen, store, east plaza and artisan lane'}
 (A/(slug+'.json')).write_text(json.dumps(j,indent=2))
 # No camera projection or postprocessed conceptual image: real render of actual unlit geometry.
 sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=12;sc.cycles.use_denoising=False;sc.render.threads_mode='FIXED';sc.render.threads=8

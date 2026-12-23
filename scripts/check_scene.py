@@ -30,15 +30,17 @@ def check(config, directory):
         vector([house[k] for k in ('x','y','w','d','h','rot')],6,'Invalid house geometry: '+ident)
         require(min(house[k] for k in ('w','d','h'))>0,'Non-positive house size: '+ident)
         require(house['rot']%90==0,'Only axis-aligned building rotations: '+ident)
-        require(type(house['art']) is int and 0<=house['art']<(12 if (directory/'facades_plaza_atlas.png').exists() else 8),'Invalid facade art: '+ident)
+        require(type(house['art']) is int and 0<=house['art']<(16 if (directory/'facades_lane_atlas.png').exists() and (directory/'facades_plaza_atlas.png').exists() else 12 if (directory/'facades_plaza_atlas.png').exists() else 8),'Invalid facade art: '+ident)
         require(not house.get('enter') or (house['art']==0 and house['h']>=5.0 and house['w']>=5.1),'Entrance not calibrated: '+ident)
         require(house.get('side_finish','limestone') in ('limestone','plaster'),'Unknown side finish: '+ident)
         kind=house.get('interior','basic')
-        require(kind in ('basic','kitchen','store'),'Unknown interior preset: '+ident)
+        require(kind in ('basic','kitchen','store','workshop'),'Unknown interior preset: '+ident)
         require(kind=='basic' or (house.get('enter') and house['w']>=5.6 and house['d']>=4.8),'Interior preset needs a calibrated open house of at least 5.6 × 4.8 m: '+ident)
         require(kind=='basic' or (directory/'interior_atlas.png').exists(),'Missing interior_atlas.png: '+ident)
         require(not (config.get('organic_silhouettes',False) and house.get('enter') and house.get('damage')),'Damaged open house requires an explicit interior redesign: '+ident)
         require(type(house.get('upper_floor',False)) is bool,'upper_floor must be boolean: '+ident)
+        require(type(house.get('balcony',False)) is bool,'balcony must be boolean: '+ident)
+        if house.get('balcony'):require(not house.get('enter') and not house.get('damage') and house['h']>=5,'Decorative balcony requires intact closed facade: '+ident)
         if house.get('upper_floor'):require((directory/'loft_atlas.png').is_file(),'Missing loft_atlas.png: '+ident)
         if house.get('upper_floor'):require(house.get('enter') and kind=='store' and house['w']>=6.6 and house['d']>=6.0 and house['h']>=5.8 and not house.get('damage'),'Loft needs intact accessible store, minimum 6.6 × 6.0 × 5.8 m: '+ident)
         if house.get('enter'):
@@ -69,7 +71,7 @@ def check(config, directory):
         c=config['overview']
         vector(c['pos'],3,'Overview position');vector(c['target'],3,'Overview target')
         require(c['pos']!=c['target'] and type(c['scale']) in (int,float) and math.isfinite(c['scale']) and c['scale']>0,'Invalid overview camera')
-    dimensions={'barrels':(2,()), 'planters':(3,(2,)), 'trees':(3,(2,)), 'canopy_cards':(6,(3,4)), 'crates':(5,(2,3,4)), 'rubble_piles':(5,(2,3,4)), 'ivy_cards':(6,(3,4)), 'dapple_patches':(4,(2,3)), 'fountains':(3,(2,)), 'benches':(4,(3,)), 'market_stalls':(4,(3,))}
+    dimensions={'barrels':(2,()), 'planters':(3,(2,)), 'trees':(3,(2,)), 'canopy_cards':(6,(3,4)), 'crates':(5,(2,3,4)), 'rubble_piles':(5,(2,3,4)), 'ivy_cards':(6,(3,4)), 'dapple_patches':(4,(2,3)), 'fountains':(3,(2,)), 'benches':(4,(3,)), 'market_stalls':(4,(3,)), 'arches':(4,(3,)), 'lane_details':(4,(3,))}
     for group,items in config.get('props',{}).items():
         require(group in dimensions,'Unknown prop group: '+group)
         n,pos=dimensions[group]
@@ -77,8 +79,9 @@ def check(config, directory):
             if group=='planters' and len(v)==2: vector(v,2,'Planter');continue
             vector(v,n,f'{group}[{i}]')
             require(all(v[k]>0 for k in pos),f'Non-positive dimension: {group}[{i}]')
-            if group in ('benches','market_stalls'):require(v[2]%90==0,'Only axis-aligned prop rotations')
-            if group in ('fountains','benches','market_stalls'):require(in_floor(v[0],v[1]),'Prop outside floor: '+group)
+            if group=='lane_details':require(v[0]<v[1] and in_floor(v[0],v[2]) and in_floor(v[1],v[2]),'Invalid lane details extent')
+            if group in ('benches','market_stalls','arches'):require(v[2]%90==0,'Only axis-aligned prop rotations')
+            if group in ('fountains','benches','market_stalls','arches'):require(in_floor(v[0],v[1]),'Prop outside floor: '+group)
     for f in ('facades_atlas.png','facades_extra_atlas.png','surfaces_atlas.png','foliage_atlas.png','canopy.png'):
         require((directory/f).is_file(),'Missing source texture: '+f)
     if not (directory/'surfaces_organic_atlas.png').exists():
