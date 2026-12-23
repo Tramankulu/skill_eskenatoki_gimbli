@@ -6,7 +6,7 @@
 
 | Escenarios | Personajes y equipamiento |
 |---|---|
-| ![Calle normanda ilustrada](https://github.com/Tramankulu/eginbeharren_deia/blob/main/docs/referencias/carentan-calle.jpg) | ![Lámina de referencia](https://github.com/Tramankulu/eginbeharren_deia/blob/main/docs/referencias/hoja-1.jpg) |
+| ![Calle normanda ilustrada](https://github.com/Tramankulu/eginbeharren_deia/blob/main/docs/referencias/carentan-calle.jpg?raw=true) | ![Lámina de referencia](https://github.com/Tramankulu/eginbeharren_deia/blob/main/docs/referencias/hoja-1.jpg?raw=true) |
 
 Consultar también [hoja 2](https://github.com/Tramankulu/eginbeharren_deia/blob/main/docs/referencias/hoja-2.jpg) y [hoja 3](https://github.com/Tramankulu/eginbeharren_deia/blob/main/docs/referencias/hoja-3.jpg). Para cada recurso nuevo, adjuntar la referencia concreta aprobada y capturas del recurso real. Si la referencia está fuera del repositorio, registrar su identificador y conservar una copia autorizada junto al proyecto de arte.
 
@@ -17,8 +17,30 @@ Consultar también [hoja 2](https://github.com/Tramankulu/eginbeharren_deia/blob
 - Mantener coherencia cromática entre escenario, manos, armas, personajes, UI y cielo; comprobar todos en la misma iluminación. No imponer una paleta prefabricada contra la referencia.
 - Evitar iluminación horneada contradictoria con la dirección del sol. Sombras pequeñas de contacto y pliegues pintados pueden convivir con una iluminación suave de motor, pero evitar doble sombreado.
 - Contornos **gruesos por defecto**, cálidos en zona iluminada y fríos en sombra; variar el grosor de forma orgánica. Reforzar siluetas y separaciones importantes, no la triangulación. Sombras de textura y contorno interior fino pueden coexistir con el trazado principal grueso.
-- Los siguientes colores son ejemplos orientativos (no son muestras medidas de las ilustraciones): crema piedra #DCC7A0, sombra piedra #7E8395, teja/pizarra #526878, verde apagado #6F8260, terracota #AA7054, tinta cálida #40332E, tinta fría #323B48. Sustituirlos por muestras de la referencia cuando se disponga de ella.
+- Usar la paleta medida de abajo como punto de partida para la calle normanda y volver a muestrear para cada referencia nueva.
 - Asegurar que la textura conserva el dibujo a resolución de juego; no reducir hasta borrar líneas, ni usar un borde blanco en vegetación recortada.
+
+### Paleta medida: calle normanda del repositorio
+
+Muestras sRGB tomadas de [carentan-calle.jpg](https://github.com/Tramankulu/eginbeharren_deia/blob/main/docs/referencias/carentan-calle.jpg) (1600 × 900, blob `d4f8a1710663a4675afea7d753f78f0ac5e7f32d`). Mediana por canal de un parche 11 × 11 px centrado en las coordenadas indicadas (X/Y, origen arriba izquierda). Se trata de colores **observados** en una ilustración del repositorio, no de colores base físicamente calibrados ni de todas las láminas aprobadas. En nuevos recursos, repetir el muestreo sobre su referencia concreta.
+
+| Zona aproximada | X/Y | sRGB |
+|---|---:|---|
+| Cielo azul | 570/34 | `#749AC1` |
+| Piedra iluminada | 130/216 | `#E4C192` |
+| Piedra en semisombra | 1244/388 | `#8E7964` |
+| Piedra en sombra oscura | 284/160 | `#604C37` |
+| Pizarra | 924/264 | `#4F5662` |
+| Pavimento iluminado | 1000/638 | `#A6937F` |
+| Pavimento en sombra | 1042/678 | `#84797A` |
+| Uniforme oliva cálido | 80/560 | `#826D3D` |
+| Uniforme en sombra | 440/522 | `#554D3A` |
+| Casco | 292/332 | `#695A39` |
+| Madera oscura | 454/674 | `#643C25` |
+| Metal | 638/472 | `#363533` |
+| Trazo oscuro | 770/810 | `#33332E` |
+
+La paleta sirve de ancla: utilizar rangos vecinos con variación de pinceladas, no rellenar cada material con un único color. Comparar en el mismo encuadre y luz. El tono de piedra, uniforme o cielo de otra lámina no tiene que coincidir con esta calle si su referencia aprobada difiere.
 
 ## 2. Escenarios
 
