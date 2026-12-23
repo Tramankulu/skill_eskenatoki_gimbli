@@ -10,6 +10,7 @@ cfg=json.loads((root/'source/scene.json').read_text());slug=cfg['slug'];rng=rand
 sys.path.insert(0,str(root/'source'))
 from interior_module import furnish
 from plaza_module import place_plaza
+from organic_module import roof, bent_trunk
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 for m in list(bpy.data.materials):bpy.data.materials.remove(m)
 B=defaultdict(lambda:[[],[],[]]);M={};C=[]
@@ -35,6 +36,8 @@ def mat(name,pix=None,color=(.45,.38,.28),alpha=False):
  M[name]=m
 def tint(p,c):
  q=p.copy();q[:,:,:3]=np.clip(q[:,:,:3]*np.array(c)[None,None,:],0,1);return q
+ink_path=root/'source/surfaces_ink_atlas.png'
+ink=load_pixels(ink_path) if cfg.get('organic_silhouettes',False) and ink_path.exists() else None
 facade_atlases=[facs]
 if (root/'source/facades_extra_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_extra_atlas.png'))
 if (root/'source/facades_plaza_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_plaza_atlas.png'))
@@ -43,14 +46,14 @@ for k,atlas in enumerate(facade_atlases):
   p=crop(atlas,i//2,i%2);index=k*4+i
   mat('facade_%d_sun'%index,p);mat('facade_%d_shade'%index,tint(p,(.65,.73,.87)))
 for i,n in enumerate(['cobble','slate','stone','timber']):
- p=crop(surfs,i//2,i%2);mat(n,p);mat(n+'_shade',tint(p,(.60,.69,.86)))
+ p=crop(ink,{'cobble':2,'slate':0,'stone':1,'timber':3}[n]//2,{'cobble':2,'slate':0,'stone':1,'timber':3}[n]%2) if ink is not None else crop(surfs,i//2,i%2);mat(n,p);mat(n+'_shade',tint(p,(.60,.69,.86)))
  if n=='timber':mat('timber_deep',tint(p,(.42,.49,.59)))
 # Optional painted surface atlas (v0.5). Keep a fallback so older archives still work.
 atlas_path=root/'source/surfaces_organic_atlas.png'
 if atlas_path.exists():
  organic=load_pixels(atlas_path)
  for i,n in enumerate(['street_painted','plaster','limestone','earth']):
-  pix=crop(organic,i//2,i%2)
+  pix=crop(ink,1,0) if ink is not None and n=='street_painted' else crop(ink,0,1) if ink is not None and n=='limestone' else crop(organic,i//2,i%2)
   mat(n,pix);mat(n+'_shade',tint(pix,(.57,.66,.85)))
   if n=='plaster':mat('interior_plaster',tint(pix,(.76,.70,.64)))
 else:
@@ -155,12 +158,27 @@ def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish=
   if interior=='kitchen':
    f('terracotta_light',[(x0,-d/2+.25,.033),(x1,-d/2+.25,.033),(x1+.85,-.45,.033),(x0+.38,-.45,.033)],scale=1.7)
   furnish(interior,w,d,f,b,lambda label,*dims:local_collider(id+'_'+label,*dims),lambda m,a,bb,r1,r2,sides=12:tube(m,q(*a),q(*bb),r1,r2,sides))
+ elif damage and cfg.get('organic_silhouettes',False):
+  # Missing top section: preserve the lower solid wall and paint the exposed
+  # thickness. UVs retain the original artwork, no stretching into the hole.
+  patch(0,1,0,.79)
+  profile=[(0,1),(.12,1),(.19,.92),(.25,.95),(.33,.80),(.41,.84),(.48,.79),(.56,.90),(.63,.86),(.70,1),(1,1)]
+  def fp(u,v,depth=0):return((u-.5)*w,-d/2+depth,.05+(h-.05)*v)
+  for (u,v),(uu,vv) in zip(profile,profile[1:]):
+   if v>.79 or vv>.79:
+    uv=list(dict.fromkeys([(u,.79),(uu,.79),(uu,vv),(u,v)]));f(front,[fp(*p) for p in uv],uv)
+   f('limestone_shade',[fp(u,v),fp(uu,vv),fp(uu,vv,.25),fp(u,v,.25)])
+  # Dark room behind the upper opening; inaccessible building remains solid.
+  f('plaster_shade',[fp(0,.78,.85),fp(1,.78,.85),fp(1,1,.85),fp(0,1,.85)])
+  for u in [.20,.45,.68]:
+   tube('timber_shade',q(*fp(u,.79,.29)),q(*fp(u,1.08,.40)),.045,.033,5)
  else:patch(0,1,0,1)
  f(other,[(-w/2,-d/2,.05),(-w/2,d/2,.05),(-w/2,d/2,h),(-w/2,-d/2,h)],scale=2.8)
  f(st,[(w/2,d/2,.05),(w/2,-d/2,.05),(w/2,-d/2,h),(w/2,d/2,h)],scale=2.8)
  f(side_finish+'_shade',[(w/2,d/2,.05),(-w/2,d/2,.05),(-w/2,d/2,h),(w/2,d/2,h)],scale=2.8)
  # ink boundary timber at eave with wavy small height
  for k in range(10):
+  if damage and cfg.get('organic_silhouettes',False) and k in [2,3,4,5]:continue
   xa=-w/2-.06+k*(w+.12)/10;xb=xa+(w+.12)/10
   dz=.025*math.sin(k*1.6+art);ez=.025*math.sin((k+1)*1.6+art)
   f('darkwood',[(xa,-d/2-.09,h-.075+dz),(xb,-d/2-.09,h-.075+ez),(xb,-d/2-.09,h+.055+ez),(xa,-d/2-.09,h+.055+dz)])
@@ -171,26 +189,35 @@ def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish=
   for iz in range(int(h/.48)):
    z=.15+iz*.48;wid=.13+rng.random()*.12
    b(st,side*w/2,-d/2-.025,z,wid,.12,.32+rng.random()*.10)
+ if cfg.get('organic_silhouettes',False):
+  # Fine contact lines anchor façade to the street, avoiding black global outlines.
+  for k in range(9):
+   xa=-w/2+k*w/9;xb=xa+w/9
+   if enter and xa<door_x1 and xb>door_x0:continue
+   f('timber_shade',[(xa,-d/2-.012,.048),(xb,-d/2-.012,.048),(xb,-d/2-.012,.085+.014*math.sin(k)),(xa,-d/2-.012,.084)])
  # upper window sills painted on facade, supported by thin physical plinth
  for u in [.25,.74]:
   b(st,(u-.5)*w,-d/2-.085,.632*h,.19*w,.14,.048)
   b('ink',(u-.5)*w,-d/2-.085,.626*h,.19*w,.12,.016)
  # sloped roof with ragged roof edge; ridge along x. One shed has missing front roof panel.
  ridge=h+1.9+rng.uniform(-.25,.25);e=.36
- for side in [-1,1]:
-  n=8
-  for i in range(n):
-   x0=-w/2-e+i*(w+2*e)/n;x1=-w/2-e+(i+1)*(w+2*e)/n
-   aa=h+.13+rng.uniform(-.045,.045);bb=h+.13+rng.uniform(-.045,.045)
-   if damage and side==-1 and i in [1,2,3]:
-    # broken area, roof remains physically above street; exposed rafters
-    f('slate_shade',[(x0,side*(d/2+e),aa),(x1,side*(d/2+e),bb),(x1,side*d*.24,h+(ridge-h)*.51),(x0,side*d*.29,h+(ridge-h)*.42)])
-    p1=q(x0,side*(d/2+e),h+.15);p2=q(x0,0,ridge);tube('timber',p1,p2,.07,.07,4)
-    continue
-   roofmat='slate_shade' if side==1 else 'slate'
-   f(roofmat,[(x0,side*(d/2+e),aa),(x1,side*(d/2+e),bb),(x1,0,ridge),(x0,0,ridge)],[(x0/1.45,0),(x1/1.45,0),(x1/1.45,d/2/1.35),(x0/1.45,d/2/1.35)])
-  b('timber',0,side*(d/2+e),h+.02,w+2*e,.095,.10)
- b('slate_shade',0,0,ridge-.015,w+.65,.16,.17)
+ if cfg.get('organic_silhouettes',False):
+  roof(f,q,tube,w,d,h,ridge,damage,cfg['seed'],id)
+ else:
+  for side in [-1,1]:
+   n=8
+   for i in range(n):
+    x0=-w/2-e+i*(w+2*e)/n;x1=-w/2-e+(i+1)*(w+2*e)/n
+    aa=h+.13+rng.uniform(-.045,.045);bb=h+.13+rng.uniform(-.045,.045)
+    if damage and side==-1 and i in [1,2,3]:
+     # broken area, roof remains physically above street; exposed rafters
+     f('slate_shade',[(x0,side*(d/2+e),aa),(x1,side*(d/2+e),bb),(x1,side*d*.24,h+(ridge-h)*.51),(x0,side*d*.29,h+(ridge-h)*.42)])
+     p1=q(x0,side*(d/2+e),h+.15);p2=q(x0,0,ridge);tube('timber',p1,p2,.07,.07,4)
+     continue
+    roofmat='slate_shade' if side==1 else 'slate'
+    f(roofmat,[(x0,side*(d/2+e),aa),(x1,side*(d/2+e),bb),(x1,0,ridge),(x0,0,ridge)],[(x0/1.45,0),(x1/1.45,0),(x1/1.45,d/2/1.35),(x0/1.45,d/2/1.35)])
+   b('timber',0,side*(d/2+e),h+.02,w+2*e,.095,.10)
+  b('slate_shade',0,0,ridge-.015,w+.65,.16,.17)
  for sx in [-1,1]:
   f(st if sx==1 else other,[(sx*w/2,-d/2,h),(sx*w/2,d/2,h),(sx*w/2,0,ridge-.03)])
  # chimney
@@ -220,7 +247,7 @@ def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish=
   local_collider(id+'_rear',-w/2,w/2,d/2-.25,d/2,0,h)
  else:local_collider(id,-w/2,w/2,-d/2,d/2,0,h)
 # floor and curb. Uniform UV projections shared with painted shadow overlays.
-def road_poly(m,p,z=.005):face(m,[(x,y,z) for x,y in p],[(x/2.5,y/2.5) for x,y in p])
+def road_poly(m,p,z=.005):face(m,[(x,y,z) for x,y in p],[(x/(1.65 if ink is not None else 2.5),y/(1.65 if ink is not None else 2.5)) for x,y in p])
 xmin,ymin,xmax,ymax=cfg['bounds_xy']
 for x0,y0,x1,y1 in cfg.get('floor_regions',[cfg['bounds_xy']]):
  road_poly('street_painted',[(x0,y0),(x1,y0),(x1,y1),(x0,y1)])
@@ -283,11 +310,14 @@ def leaf_cluster(cx,cy,cz,s):
    t=j*math.tau/9;rr=rad*rng.uniform(.65,1.13);pts.append(tuple(cen+rr*(math.cos(t)*u+math.sin(t)*v)))
   face(rng.choice(['leaf_dark','leaf_med','leaf_med','leaf_light','leaf_gold']),pts)
 def tree(x,y,s):
- tube('timber',(x,y,.04),(x+.13*s,y,2.9*s),.31*s,.16*s,9)
+ if cfg.get('organic_silhouettes',False):bent_trunk(tube,x,y,s,cfg['seed'])
+ else:tube('timber',(x,y,.04),(x+.13*s,y,2.9*s),.31*s,.16*s,9)
  for j in range(7):
   a=j*math.tau/7;end=(x+math.cos(a)*1.5*s,y+math.sin(a)*1.4*s,3.45*s+rng.uniform(-.2,.62)*s)
   tube('darkwood',(x+.06,y,2.35*s),end,.10*s,.035*s,6)
   sprite('canopy',end[0],end[1],end[2]-.30*s,2.7*s,1.9*s,a,False)
+  if cfg.get('organic_silhouettes',False):
+   sprite('canopy',end[0]*.78+x*.22,end[1]*.78+y*.22,end[2]-.62*s,2.2*s,1.55*s,a+1.04,False)
  sprite('canopy',x,y,3.8*s,3.1*s,2.15*s,.7,False)
  collider('tree',(x-.28*s,y-.28*s,0),(x+.28*s,y+.28*s,2.8*s))
 for p in cfg.get('props',{}).get('trees',[(-2.50,-.45,1.3),(4.0,25.5,1.15),(-6.9,24.8,1.05)]):tree(*p)

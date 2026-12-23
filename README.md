@@ -1,50 +1,43 @@
 # Eskenatoki Gimbli
 
-Skill `crear-escenarios-anime` v1.3 para generar escenarios 3D originales, ilustrados y transitables, para Eginbeharraren Deia (Rust + Macroquad).
+Skill `crear-escenarios-anime` v1.4 para generar escenarios 3D originales, ilustrados y transitables, para Eginbeharraren Deia (Rust + Macroquad).
 
-## Demostración · Rue des Tilleuls v0.7
+## Demostración · Rue des Tilleuls v0.8
 
-![Plaza del modelo GLB de Rue des Tilleuls](docs/img/rue-des-tilleuls-v07-plaza.jpg)
+![Calle principal del GLB v0.8](docs/img/rue-des-tilleuls-v08-sur.jpg)
 
-*Render en primera persona del GLB reimportado en Blender. No es una ilustración conceptual ni una captura del juego en ejecución.*
+*Render en primera persona del GLB reimportado en Blender. No es una ilustración conceptual ni una captura del motor en ejecución.*
 
-| Fuente de piedra | Puestos de mercado |
+| v0.7 | v0.8 |
 | --- | --- |
-| ![Fuente](docs/img/rue-des-tilleuls-v07-fuente.jpg) | ![Mercado](docs/img/rue-des-tilleuls-v07-mercado.jpg) |
+| ![Antes](docs/img/rue-des-tilleuls-v07-sur.jpg) | ![Después](docs/img/rue-des-tilleuls-v08-sur.jpg) |
 
-![Vista general del modelo](docs/img/rue-des-tilleuls-v07-overview.jpg)
+![Plaza y mercado v0.8](docs/img/rue-des-tilleuls-v08-plaza.jpg)
+![Vista general](docs/img/rue-des-tilleuls-v08-overview.jpg)
 
-**Novedades de la skill v1.3:** plazas conectadas mediante regiones de suelo, cuatro nuevos diseños de fachada, fuente, puestos y bancos modulares, validación de superficie accesible y cámara ortográfica para revisar el plano. Se mantienen los dos interiores de v0.6.
+**Novedades de la skill v1.4:** módulo de siluetas orgánicas, tejados curvos continuos, aleros irregulares, ruina con abertura superior real y vigas expuestas, árboles con raíces y copas por capas y un atlas de superficies de tinta y gouache. El modo es opcional; las configuraciones anteriores siguen disponibles.
 
-### ¿Qué genera?
-
-- Escenarios 3D originales con fachadas, cubiertas y vegetación pintadas.
-- Materiales unlit, sombras dibujadas y recortes vegetales.
-- GLB visual y físico, JSON de colisiones, spawns y rutas comprobadas.
-- Blender editable y ejemplo Rust/Macroquad.
-- Renders de revisión del GLB exportado, separados de los conceptos.
-
-| Datos | v0.6 | v0.7 |
+| Datos | v0.7 | v0.8 |
 | --- | ---: | ---: |
-| Edificios | 11 | 18 |
-| Diseños de fachada | 8 | 12 |
-| Triángulos visuales | 12.240 | 18.667 |
-| Texturas integradas | 40 | 47 |
-| Cajas de colisión | 57 | 90 |
-| Vistas renderizadas | 7 | 11 |
-| Puntos de control comunicados | 6/6 | 10/10 |
+| Edificios | 18 | 18 |
+| Diseños de fachada | 12 | 12 |
+| Triángulos visuales | 18.667 | 28.146 |
+| Texturas integradas | 47 | 47 |
+| Cajas de colisión | 90 | 90 |
+| Puntos de control comunicados | 10/10 | 10/10 |
 | Interiores | 2 | 2 |
+| Superficie accesible estimada | 489,81 m² | 489,81 m² |
 
-v0.7: 489,81 m² de superficie alcanzable estimada, sin celdas alcanzables fuera del suelo. Regeneración completa desde los recursos fuente comprobada con resultados idénticos en la validación. La prueba es offline, no una ejecución de Macroquad.
+Regeneración independiente desde los recursos fuente comprobada con resultados de validación idénticos. Sin celdas alcanzables fuera del suelo. La prueba es offline, no una ejecución de Macroquad. No hay medición de rendimiento ni físicas verticales.
 
-Consulta [la configuración](assets/scene.json), [interiores](references/interiors.md) y [plazas](references/plazas.md).
+Consulta [el módulo de siluetas orgánicas](references/organic-silhouettes.md), [la configuración](assets/scene.json), [interiores](references/interiors.md) y [plazas](references/plazas.md).
 
 <details>
-<summary>Galería de la versión anterior v0.6</summary>
+<summary>Galería de la versión anterior v0.7</summary>
 
-![Calle principal](docs/img/rue-des-tilleuls-v06-sur.jpg)
-![Cocina](docs/img/rue-des-tilleuls-v06-cocina.jpg)
-![Almacén](docs/img/rue-des-tilleuls-v06-almacen.jpg)
+![Plaza](docs/img/rue-des-tilleuls-v07-plaza.jpg)
+![Fuente](docs/img/rue-des-tilleuls-v07-fuente.jpg)
+![Mercado](docs/img/rue-des-tilleuls-v07-mercado.jpg)
 
 </details>
 
@@ -61,11 +54,11 @@ Invoca `/crear-escenarios-anime` en Claude Code. Para otros asistentes que admit
 
 ## Generar la calle de ejemplo
 
-Necesita Blender 4.x con NumPy, Python 3 con NumPy y el archivo de recursos gráficos `Rue_des_Tilleuls_v0.7.zip` (se proporciona aparte; no está incluido en este repositorio). Desde la raíz de la skill:
+Necesita Blender 4.x con NumPy, Python 3 con NumPy y el archivo de recursos gráficos `Rue_des_Tilleuls_v0.8.zip` (se proporciona aparte; no está incluido en este repositorio). Desde la raíz de la skill:
 
 ```bash
-python3 scripts/bootstrap.py --archive /ruta/Rue_des_Tilleuls_v0.7.zip --destination /ruta/nuevo-escenario
+python3 scripts/bootstrap.py --archive /ruta/Rue_des_Tilleuls_v0.8.zip --destination /ruta/nuevo-escenario
 bash scripts/run_pipeline.sh /ruta/nuevo-escenario
 ```
 
-También puedes preparar otro proyecto con `--assets-dir /ruta/escenario-existente` en lugar de `--archive`. Consulta `references/scene-config.md`, `references/art-direction.md` `references/interiors.md` y `references/plazas.md`. La plantilla v0.7 ha pasado las pruebas de conectividad y reimportación de GLB en Blender. El ejemplo Rust/Macroquad aún no se ha compilado en el entorno de creación.
+También puedes preparar otro proyecto con `--assets-dir /ruta/escenario-existente` en lugar de `--archive`. Consulta `references/scene-config.md`, `references/art-direction.md` `references/interiors.md`  `references/plazas.md` y `references/organic-silhouettes.md`. La plantilla v0.8 ha pasado las pruebas de conectividad y reimportación de GLB en Blender. El ejemplo Rust/Macroquad aún no se ha compilado en el entorno de creación.

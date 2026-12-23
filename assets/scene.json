@@ -1,5 +1,5 @@
 {
-  "name": "Rue des Tilleuls \u2014 0.7",
+  "name": "Rue des Tilleuls \u2014 0.8",
   "slug": "rue_des_tilleuls",
   "seed": 741944,
   "bounds_xy": [
@@ -815,8 +815,9 @@
     "target": [
       11,
       16,
-      0
+      2
     ],
-    "scale": 73
-  }
+    "scale": 88
+  },
+  "organic_silhouettes": true
 }

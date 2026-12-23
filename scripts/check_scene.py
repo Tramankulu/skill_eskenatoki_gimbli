@@ -37,6 +37,7 @@ def check(config, directory):
         require(kind in ('basic','kitchen','store'),'Unknown interior preset: '+ident)
         require(kind=='basic' or (house.get('enter') and house['w']>=5.6 and house['d']>=4.8),'Interior preset needs a calibrated open house of at least 5.6 × 4.8 m: '+ident)
         require(kind=='basic' or (directory/'interior_atlas.png').exists(),'Missing interior_atlas.png: '+ident)
+        require(not (config.get('organic_silhouettes',False) and house.get('enter') and house.get('damage')),'Damaged open house requires an explicit interior redesign: '+ident)
         if house.get('enter'):
             a,b=(house['w'],house['d']) if house['rot']%180==0 else (house['d'],house['w'])
             x,y=house['x'],house['y']
@@ -53,6 +54,8 @@ def check(config, directory):
             ident=item['id'];require(ident not in names,'Duplicate '+group+' ID: '+ident);names.add(ident)
             vector(item['position'],3,ident);x,y,z=item['position']
             require(xmin<x<xmax and ymin<-z<ymax and in_floor(x,-z),'Outside floor: '+ident)
+    require(type(config.get('organic_silhouettes',False)) is bool,'organic_silhouettes must be boolean')
+    if config.get('organic_silhouettes',False):require((directory/'surfaces_ink_atlas.png').is_file(),'Missing surfaces_ink_atlas.png')
     require(config['cameras'],'No camera')
     names=set()
     for c in config['cameras']:
