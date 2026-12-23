@@ -92,5 +92,22 @@ for c in cfg['checkpoints']:
    assert abs(pos[0]-x)<1e-4 and abs(pos[2]-z)<1e-4, ('Controller replay blocked',c['id'],cell,pos)
   assert abs(pos[1]-world(nodes[-1])[1])<1e-4, ('Controller replay wrong endpoint height',c['id'],pos)
  replays[c['id']]={'up_and_back':True,'steps':len(path)-1}
-result={'visual':info,'collision':ci,'sky':si,'colliders':len(boxes),'alpha_cutouts':sum(x.get('alphaMode')=='MASK' for x in m['materials']),'connected_spawns':True,'checkpoints_connected':points,'rooms_connected':rooms,'controller_path_replays':replays,'walk_surfaces':len(j.get('walk_surfaces',[])),'reachable_height_levels':len({k for k,x,z in seen}),'ground_area_m2':round(sum(k==0 for k,x,z in seen)*.01,2),'upper_floor_area_m2':round(sum(heights[k]>=2.7-1e-5 for k,x,z in seen)*.01,2),'walkable_area_m2':round(len(seen)*.01,2),'outside_floor_cells_reached':leaks,'note':'Height-layered 10 cm occupancy graph, radius 0.30 m and step 0.205 m; not a compiled Rust gameplay test.'}
+# Independently prove alternate routes with forbidden central zones.
+route_results={}
+for t in cfg.get('route_checks',[]):
+ route_mask=free[0].copy()
+ for x0,z0,x1,z1 in t['forbid']:
+  route_mask[np.ix_((xs>=x0)&(xs<=x1),(zs>=z0)&(zs<=z1))]=False
+ _,sx,sz=grid(t['start']);_,ex,ez=grid(t['end'])
+ assert route_mask[sx,sz] and route_mask[ex,ez],('Route endpoint blocked',t['id'])
+ queue=collections.deque([(sx,sz,0)]);visited={(sx,sz)};dist=None
+ while queue:
+  x,z,n=queue.popleft()
+  if (x,z)==(ex,ez):dist=n;break
+  for xx,zz in ((x+1,z),(x-1,z),(x,z+1),(x,z-1)):
+   if 0<=xx<len(xs) and 0<=zz<len(zs) and route_mask[xx,zz] and (xx,zz) not in visited:
+    visited.add((xx,zz));queue.append((xx,zz,n+1))
+ assert dist is not None,('Alternate route not connected',t['id'])
+ route_results[t['id']]={'connected':True,'grid_path_m':round(dist*.1,2)}
+result={'visual':info,'collision':ci,'sky':si,'colliders':len(boxes),'alpha_cutouts':sum(x.get('alphaMode')=='MASK' for x in m['materials']),'connected_spawns':True,'checkpoints_connected':points,'rooms_connected':rooms,'route_checks':route_results,'controller_path_replays':replays,'walk_surfaces':len(j.get('walk_surfaces',[])),'reachable_height_levels':len({k for k,x,z in seen}),'ground_area_m2':round(sum(k==0 for k,x,z in seen)*.01,2),'upper_floor_area_m2':round(sum(heights[k]>=2.7-1e-5 for k,x,z in seen)*.01,2),'walkable_area_m2':round(len(seen)*.01,2),'outside_floor_cells_reached':leaks,'note':'Height-layered 10 cm occupancy graph, radius 0.30 m and step 0.205 m; not a compiled Rust gameplay test.'}
 (root/'validation.json').write_text(json.dumps(result,indent=2));print(result)

@@ -12,7 +12,7 @@ args=p.parse_args()
 skill=Path(__file__).resolve().parents[1]
 dst=args.destination.resolve()
 required=['source/facades_atlas.png','source/facades_extra_atlas.png','source/surfaces_atlas.png','source/foliage_atlas.png','source/canopy.png','assets/textures/sky.png','assets/rue_sky.glb']
-optional=['source/facades_lane_atlas.png','source/loft_atlas.png','source/surfaces_ink_atlas.png','source/facades_plaza_atlas.png','source/surfaces_organic_atlas.png','source/interior_atlas.png','references/CONCEPTO_calle_aprobado.png','references/CONCEPTO_plaza_aprobado.png']
+optional=['source/facades_garden_atlas.png','source/facades_lane_atlas.png','source/loft_atlas.png','source/surfaces_ink_atlas.png','source/facades_plaza_atlas.png','source/surfaces_organic_atlas.png','source/interior_atlas.png','references/CONCEPTO_calle_aprobado.png','references/CONCEPTO_plaza_aprobado.png']
 if dst.exists() and any(dst.iterdir()):p.error('Destination is not empty')
 config=(args.config or skill/'assets/scene.json').resolve()
 import json
@@ -27,6 +27,8 @@ if any(h.get('upper_floor',False) for h in cfg['houses']):
     required.append('source/loft_atlas.png');optional.remove('source/loft_atlas.png')
 if any(h['art']>=12 for h in cfg['houses']):
     required.append('source/facades_lane_atlas.png');optional.remove('source/facades_lane_atlas.png')
+if any(h['art']>=16 for h in cfg['houses']) or cfg.get('props',{}).get('ruins'):
+    required.append('source/facades_garden_atlas.png');optional.remove('source/facades_garden_atlas.png')
 if args.archive:
     with zipfile.ZipFile(args.archive) as z:
         names=z.namelist();chosen={}
@@ -49,7 +51,7 @@ else:
         if f.is_file():
             if f.stat().st_size>100_000_000:raise ValueError(f'Unexpected asset size: {rel}')
             dest=dst/rel;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(f,dest)
-for name in ['build_street.py','interior_module.py','plaza_module.py','organic_module.py','loft_module.py','arch_module.py','expand_district.py','prepare_glb.py','validate.py','render_export.py','check_scene.py']:
+for name in ['build_street.py','interior_module.py','plaza_module.py','organic_module.py','loft_module.py','arch_module.py','expand_district.py','expand_loop.py','ruin_module.py','prepare_glb.py','validate.py','render_export.py','check_scene.py']:
     shutil.copy2(skill/'scripts'/name,dst/'source'/name)
 shutil.copy2(config,dst/'source/scene.json')
 shutil.copytree(skill/'assets/demo',dst/'demo')

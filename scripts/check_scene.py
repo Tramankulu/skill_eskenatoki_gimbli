@@ -30,7 +30,7 @@ def check(config, directory):
         vector([house[k] for k in ('x','y','w','d','h','rot')],6,'Invalid house geometry: '+ident)
         require(min(house[k] for k in ('w','d','h'))>0,'Non-positive house size: '+ident)
         require(house['rot']%90==0,'Only axis-aligned building rotations: '+ident)
-        require(type(house['art']) is int and 0<=house['art']<(16 if (directory/'facades_lane_atlas.png').exists() and (directory/'facades_plaza_atlas.png').exists() else 12 if (directory/'facades_plaza_atlas.png').exists() else 8),'Invalid facade art: '+ident)
+        require(type(house['art']) is int and 0<=house['art']<(19 if (directory/'facades_garden_atlas.png').exists() and (directory/'facades_lane_atlas.png').exists() and (directory/'facades_plaza_atlas.png').exists() else 16 if (directory/'facades_lane_atlas.png').exists() and (directory/'facades_plaza_atlas.png').exists() else 12 if (directory/'facades_plaza_atlas.png').exists() else 8),'Invalid facade art: '+ident)
         require(not house.get('enter') or (house['art']==0 and house['h']>=5.0 and house['w']>=5.1),'Entrance not calibrated: '+ident)
         require(house.get('side_finish','limestone') in ('limestone','plaster'),'Unknown side finish: '+ident)
         kind=house.get('interior','basic')
@@ -61,6 +61,10 @@ def check(config, directory):
             require(xmin<x<xmax and ymin<-z<ymax and in_floor(x,-z),'Outside floor: '+ident)
     require(type(config.get('organic_silhouettes',False)) is bool,'organic_silhouettes must be boolean')
     if config.get('organic_silhouettes',False):require((directory/'surfaces_ink_atlas.png').is_file(),'Missing surfaces_ink_atlas.png')
+    for route in config.get('route_checks',[]):
+        vector(route['start'],3,'Route start');vector(route['end'],3,'Route end')
+        require(route['start'][1]==route['end'][1]==0,'Route checks ground only')
+        for rect in route['forbid']:vector(rect,4,'Route forbidden rectangle');require(rect[0]<rect[2] and rect[1]<rect[3],'Invalid route rectangle')
     require(config['cameras'],'No camera')
     names=set()
     for c in config['cameras']:
@@ -71,7 +75,7 @@ def check(config, directory):
         c=config['overview']
         vector(c['pos'],3,'Overview position');vector(c['target'],3,'Overview target')
         require(c['pos']!=c['target'] and type(c['scale']) in (int,float) and math.isfinite(c['scale']) and c['scale']>0,'Invalid overview camera')
-    dimensions={'barrels':(2,()), 'planters':(3,(2,)), 'trees':(3,(2,)), 'canopy_cards':(6,(3,4)), 'crates':(5,(2,3,4)), 'rubble_piles':(5,(2,3,4)), 'ivy_cards':(6,(3,4)), 'dapple_patches':(4,(2,3)), 'fountains':(3,(2,)), 'benches':(4,(3,)), 'market_stalls':(4,(3,)), 'arches':(4,(3,)), 'lane_details':(4,(3,))}
+    dimensions={'barrels':(2,()), 'planters':(3,(2,)), 'trees':(3,(2,)), 'canopy_cards':(6,(3,4)), 'crates':(5,(2,3,4)), 'rubble_piles':(5,(2,3,4)), 'ivy_cards':(6,(3,4)), 'dapple_patches':(4,(2,3)), 'fountains':(3,(2,)), 'benches':(4,(3,)), 'market_stalls':(4,(3,)), 'arches':(4,(3,)), 'lane_details':(4,(3,)), 'ruins':(6,(2,3,4)), 'garden_beds':(4,(2,3))}
     for group,items in config.get('props',{}).items():
         require(group in dimensions,'Unknown prop group: '+group)
         n,pos=dimensions[group]
@@ -79,6 +83,10 @@ def check(config, directory):
             if group=='planters' and len(v)==2: vector(v,2,'Planter');continue
             vector(v,n,f'{group}[{i}]')
             require(all(v[k]>0 for k in pos),f'Non-positive dimension: {group}[{i}]')
+            if group=='garden_beds':require(in_floor(v[0],v[1]),'Garden bed outside floor')
+            if group=='ruins':
+                require(v[5]%90==0 and v[2]>=5 and v[3]>=4 and (directory/'facades_garden_atlas.png').is_file(), 'Invalid ruin dimensions, rotation or atlas')
+                require(in_floor(v[0],v[1]),'Ruin outside floor')
             if group=='lane_details':require(v[0]<v[1] and in_floor(v[0],v[2]) and in_floor(v[1],v[2]),'Invalid lane details extent')
             if group in ('benches','market_stalls','arches'):require(v[2]%90==0,'Only axis-aligned prop rotations')
             if group in ('fountains','benches','market_stalls','arches'):require(in_floor(v[0],v[1]),'Prop outside floor: '+group)

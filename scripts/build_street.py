@@ -13,6 +13,7 @@ from plaza_module import place_plaza
 from organic_module import roof, bent_trunk
 from loft_module import loft
 from arch_module import place_arches, lane_details
+from ruin_module import place_ruins,place_garden_beds
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 for m in list(bpy.data.materials):bpy.data.materials.remove(m)
 B=defaultdict(lambda:[[],[],[]]);M={};C=[];WALK=[]
@@ -44,10 +45,13 @@ facade_atlases=[facs]
 if (root/'source/facades_extra_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_extra_atlas.png'))
 if (root/'source/facades_plaza_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_plaza_atlas.png'))
 if (root/'source/facades_lane_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_lane_atlas.png'))
+if (root/'source/facades_garden_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_garden_atlas.png'))
 for k,atlas in enumerate(facade_atlases):
  for i in range(4):
   p=crop(atlas,i//2,i%2);index=k*4+i
   mat('facade_%d_sun'%index,p);mat('facade_%d_shade'%index,tint(p,(.65,.73,.87)))
+if (root/'source/facades_garden_atlas.png').exists():
+ p=crop(facade_atlases[-1],1,1);mat('ruin_art',p);mat('ruin_art_shade',tint(p,(.64,.72,.84)))
 for i,n in enumerate(['cobble','slate','stone','timber']):
  p=crop(ink,{'cobble':2,'slate':0,'stone':1,'timber':3}[n]//2,{'cobble':2,'slate':0,'stone':1,'timber':3}[n]%2) if ink is not None else crop(surfs,i//2,i%2);mat(n,p);mat(n+'_shade',tint(p,(.60,.69,.86)))
  if n=='timber':mat('timber_deep',tint(p,(.42,.49,.59)))
@@ -387,6 +391,8 @@ for cx,cy,sx,sy in cfg.get('props',{}).get('dapple_patches',[]):
 place_plaza(cfg.get('props',{}),face,box,tube,collider)
 place_arches(cfg.get('props',{}),face,box,collider)
 lane_details(cfg.get('props',{}),road_poly,box)
+place_garden_beds(cfg.get("props",{}),road_poly,box,sprite)
+place_ruins(cfg.get('props',{}),face,box,tube,collider,sprite,road_poly)
 # Courtyard props and a low wall framing opening without blocking passage.
 box('stone_shade',-11.10,7.05,.035,.40,2.0,.81,True,'courtyard_wall')
 box('timber',-10.05,5.75,.35,.46,1.55,.12,True,'bench')
@@ -442,7 +448,7 @@ for c in C:
 me=bpy.data.meshes.new('colliders');me.from_pydata(vs,[],fs);me.update();o=bpy.data.objects.new('COLLISIONS',me);bpy.context.collection.objects.link(o)
 for x in bpy.context.selected_objects:x.select_set(False)
 o.select_set(True);bpy.ops.export_scene.gltf(filepath=str(A/(slug+'_collision.glb')),export_format='GLB',use_selection=True,export_yup=True,export_materials='NONE');o.hide_render=True;o.hide_set(True);o.select_set(False)
-j={'name':cfg['name'],'axis':'glTF: +Y up, +X east, +Z south','units':'m','colliders':C,'spawns':cfg['spawns'],'checkpoints':cfg['checkpoints'],'floor_regions':[[x0,-y1,x1,-y0] for x0,y0,x1,y1 in cfg.get('floor_regions',[cfg['bounds_xy']])],'walk_surfaces':WALK,'camera_eye_height':1.68,'player_radius':.30,'walkable':'street, T junction, side courtyard, kitchen, store, east plaza and artisan lane'}
+j={'name':cfg['name'],'axis':'glTF: +Y up, +X east, +Z south','units':'m','colliders':C,'spawns':cfg['spawns'],'checkpoints':cfg['checkpoints'],'floor_regions':[[x0,-y1,x1,-y0] for x0,y0,x1,y1 in cfg.get('floor_regions',[cfg['bounds_xy']])],'walk_surfaces':WALK,'camera_eye_height':1.68,'player_radius':.30,'walkable':'street, T junction, side courtyard, kitchen, store, east plaza, artisan lane, north garden and ruin'}
 (A/(slug+'.json')).write_text(json.dumps(j,indent=2))
 # No camera projection or postprocessed conceptual image: real render of actual unlit geometry.
 sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=12;sc.cycles.use_denoising=False;sc.render.threads_mode='FIXED';sc.render.threads=8

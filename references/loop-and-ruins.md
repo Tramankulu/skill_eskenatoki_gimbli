@@ -1,0 +1,11 @@
+# Secondary route and roofless rooms (v1.1)
+The original Rue des Tilleuls template gains a northern 15 m strip, two open frontage sockets, three additional intact houses and a ruined room. It preserves previous checkpoints and the upper floor. To reproduce the extension from the **v1.0** config:
+```bash
+python3 scripts/expand_loop.py /path/to/v1.0/source/scene.json /tmp/scene-extended.json --left plaza_north_cafe --right lane_358_1_north --seed 1944
+```
+This district-specific module expects the rectangular east district starting at x=12 and contiguous northern edge cells, two closed, intact, south-facing houses at least 20 m apart, and minimum 48.1 m width. It moves the two chosen houses, removes old boundary segments, adds the new floor region and boundary, and installs cameras and checkpoints. It refuses to overwrite a config. It does not infer general circulation from arbitrary map geometry.
+- Atlas: facades_garden_atlas.png, 2×2 tiles; row-major indices 16–18 for three facade designs, fourth tile (19) exposed masonry. Keep other facade atlases in order.
+- props.ruins: [x,y,w,d,h,rotation_degrees], Blender plan axes. Axis-aligned, w≥5, d≥4. A front opening 2.1 m wide and side breach, jagged thick walls, exposed rafters, rubble and earth floor. Conservative box colliders; verify side access separately if required; do not assume every breach is reachable. Keep surrounding walls and props away from entrances.
+- route_checks: list of objects {id,start,end,forbid}; glTF coordinates start/end [x,0,z], forbid is a list of rectangles [xmin,zmin,xmax,zmax]. The 10 cm occupancy graph tests connectivity independently while excluding the named region; approximate Manhattan-path length, not measured runtime traversal. For the direct route forbid the north extension; for bypass forbid the central old route. Legacy scenes without this field still validate.
+- v1.1 passed 23/23 checkpoints, direct 33.2 m and bypass 49.8 m, ruin threshold and center, preserved loft ascent/descent, zero reachable cells outside the permitted floor. Rust runtime remains untested.
+- props.garden_beds: [x,y,w,d] in Blender plan coordinates. Decorative irregular earthen strips, low edging and layered plant cards (no collision); add real tree/planter colliders separately, leave sockets clear.
