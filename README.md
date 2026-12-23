@@ -90,6 +90,10 @@ Consulta [contornos gruesos](references/ink-contours.md), [luz pintada y regresi
 
 Nueva guía: [fidelidad geográfica y acabado ilustrado](references/real-place-art-pass.md). Se exige trabajar con plano y fotografías reales, elegir un tramo reconocible, crear atlas de fachadas propios, construir árboles cercanos con ramas en 3D y hojas por capas, y exportar sombras pintadas mediante `COLOR_0`. Las capturas deben ser del GLB reimportado, no de ilustraciones conceptuales. La guía incluye un control de calidad artístico antes de extender el escenario y distingue las pruebas geométricas de una ejecución real en Macroquad.
 
+## Integración de mapas con Deia 0.19
+
+[Contrato técnico de mapas](references/mapas-deia-019.md): perfiles independientes conservando el catálogo existente, `COL` y marcadores reales, huella entre servidor y cliente, sombras del motor, contorno de tinta (materiales opacos no doble cara), agrupación espacial y validación de navegación. El selector de mapas dentro del menú todavía está pendiente en el juego.
+
 ## Instalación en Claude Code
 
 Desde el directorio de tu videojuego:
