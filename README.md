@@ -85,6 +85,11 @@ Consulta [contornos gruesos](references/ink-contours.md), [luz pintada y regresi
 
 </details>
 
+
+## Reconstrucción de lugares reales — Barañáin
+
+Nueva guía: [fidelidad geográfica y acabado ilustrado](references/real-place-art-pass.md). Se exige trabajar con plano y fotografías reales, elegir un tramo reconocible, crear atlas de fachadas propios, construir árboles cercanos con ramas en 3D y hojas por capas, y exportar sombras pintadas mediante `COLOR_0`. Las capturas deben ser del GLB reimportado, no de ilustraciones conceptuales. La guía incluye un control de calidad artístico antes de extender el escenario y distingue las pruebas geométricas de una ejecución real en Macroquad.
+
 ## Instalación en Claude Code
 
 Desde el directorio de tu videojuego:
