@@ -9,6 +9,7 @@ for d in [A,P,T]:d.mkdir(parents=True,exist_ok=True)
 cfg=json.loads((root/'source/scene.json').read_text());slug=cfg['slug'];rng=random.Random(cfg['seed'])
 sys.path.insert(0,str(root/'source'))
 from interior_module import furnish
+from plaza_module import place_plaza
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 for m in list(bpy.data.materials):bpy.data.materials.remove(m)
 B=defaultdict(lambda:[[],[],[]]);M={};C=[]
@@ -36,6 +37,7 @@ def tint(p,c):
  q=p.copy();q[:,:,:3]=np.clip(q[:,:,:3]*np.array(c)[None,None,:],0,1);return q
 facade_atlases=[facs]
 if (root/'source/facades_extra_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_extra_atlas.png'))
+if (root/'source/facades_plaza_atlas.png').exists():facade_atlases.append(load_pixels(root/'source/facades_plaza_atlas.png'))
 for k,atlas in enumerate(facade_atlases):
  for i in range(4):
   p=crop(atlas,i//2,i%2);index=k*4+i
@@ -75,6 +77,7 @@ for i in [0,1,2,3,4,5,6,7]:
  mat('plant%d'%i,p,alpha=True)
 p=load_pixels(root/'source/canopy.png');p[:,:,3]=np.clip((p[:,:,3]-.54)/.40,0,1);mat('canopy',p,alpha=True)
 for n,c in {'ink':(.055,.059,.055),'darkwood':(.19,.12,.08),'metal':(.12,.15,.15),'glass':(.10,.19,.25),'rim':(.47,.35,.23),'stone_edge':(.69,.58,.40),'leaf_dark':(.09,.19,.095),'leaf_med':(.19,.32,.11),'leaf_light':(.34,.44,.12),'leaf_gold':(.52,.56,.14),'flower':(.91,.83,.57),'brick':(.52,.28,.18),'wallshadow':(.31,.38,.47),'ground':(.27,.34,.19)}.items():mat(n,color=c)
+for n,c in {'water_deep':(.075,.24,.31),'water_ripple':(.35,.52,.53),'cloth_red':(.45,.17,.13),'cloth_cream':(.78,.68,.48),'fruit_gold':(.85,.53,.17),'fruit_red':(.56,.17,.12)}.items():mat(n,color=c)
 def face(m,pts,uv=None,scale=1.35):
  vs,fs,us=B[m];off=len(vs);vs.extend(pts);fs.append(tuple(range(off,off+len(pts))))
  if uv is None:
@@ -218,8 +221,10 @@ def house(id,x,y,w,d,h,rot,art,shade=False,damage=False,enter=False,side_finish=
  else:local_collider(id,-w/2,w/2,-d/2,d/2,0,h)
 # floor and curb. Uniform UV projections shared with painted shadow overlays.
 def road_poly(m,p,z=.005):face(m,[(x,y,z) for x,y in p],[(x/2.5,y/2.5) for x,y in p])
-xmin,ymin,xmax,ymax=cfg['bounds_xy'];road_poly('street_painted',[(xmin,ymin),(xmax,ymin),(xmax,ymax),(xmin,ymax)])
-collider('floor',(xmin,ymin,-.3),(xmax,ymax,0))
+xmin,ymin,xmax,ymax=cfg['bounds_xy']
+for x0,y0,x1,y1 in cfg.get('floor_regions',[cfg['bounds_xy']]):
+ road_poly('street_painted',[(x0,y0),(x1,y0),(x1,y1),(x0,y1)])
+ collider('floor',(x0,y0,-.3),(x1,y1,0))
 # Data-driven house placement, shared between visual geometry and collision boxes.
 for item in cfg['houses']:house(**item)
 # Perimeter walls, ends of T junction, start gate. Collidable.
@@ -322,6 +327,7 @@ for cx,cy,sx,sy in cfg.get('props',{}).get('dapple_patches',[]):
   rr=local.uniform(.07,.22)
   pts=[(x+math.cos(k*math.tau/7)*rr*local.uniform(.65,1.15),y+math.sin(k*math.tau/7)*rr*.74) for k in range(7)]
   road_poly('street_painted_shade',pts,.020+j*.000005)
+place_plaza(cfg.get('props',{}),face,box,tube,collider)
 # Courtyard props and a low wall framing opening without blocking passage.
 box('stone_shade',-11.10,7.05,.035,.40,2.0,.81,True,'courtyard_wall')
 box('timber',-10.05,5.75,.35,.46,1.55,.12,True,'bench')
@@ -377,7 +383,7 @@ for c in C:
 me=bpy.data.meshes.new('colliders');me.from_pydata(vs,[],fs);me.update();o=bpy.data.objects.new('COLLISIONS',me);bpy.context.collection.objects.link(o)
 for x in bpy.context.selected_objects:x.select_set(False)
 o.select_set(True);bpy.ops.export_scene.gltf(filepath=str(A/(slug+'_collision.glb')),export_format='GLB',use_selection=True,export_yup=True,export_materials='NONE');o.hide_render=True;o.hide_set(True);o.select_set(False)
-j={'name':cfg['name'],'axis':'glTF: +Y up, +X east, +Z south','units':'m','colliders':C,'spawns':cfg['spawns'],'checkpoints':cfg['checkpoints'],'camera_eye_height':1.68,'player_radius':.30,'walkable':'street, T junction, side courtyard, kitchen and store'}
+j={'name':cfg['name'],'axis':'glTF: +Y up, +X east, +Z south','units':'m','colliders':C,'spawns':cfg['spawns'],'checkpoints':cfg['checkpoints'],'floor_regions':[[x0,-y1,x1,-y0] for x0,y0,x1,y1 in cfg.get('floor_regions',[cfg['bounds_xy']])],'camera_eye_height':1.68,'player_radius':.30,'walkable':'street, T junction, side courtyard, kitchen, store and east plaza'}
 (A/(slug+'.json')).write_text(json.dumps(j,indent=2))
 # No camera projection or postprocessed conceptual image: real render of actual unlit geometry.
 sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=12;sc.cycles.use_denoising=False;sc.render.threads_mode='FIXED';sc.render.threads=8

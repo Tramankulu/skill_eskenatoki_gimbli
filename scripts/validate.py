@@ -22,6 +22,14 @@ while q:
  x,z=q.popleft()
  for t in [(x+1,z),(x-1,z),(x,z+1),(x,z-1)]:
   if 0<=t[0]<len(xs) and 0<=t[1]<len(zs) and not blocked[t] and t not in seen:seen.add(t);q.append(t)
+# The playable shape may be L-shaped rather than a single rectangle.
+regions=cfg.get('floor_regions',[cfg['bounds_xy']])
+assert j.get('floor_regions')==[[x0,-y1,x1,-y0] for x0,y0,x1,y1 in regions], 'Floor metadata mismatch'
+floor=np.zeros_like(blocked)
+for x0,y0,x1,y1 in regions:
+ floor[np.ix_((xs>=x0-1e-6)&(xs<=x1+1e-6),(zs>=-y1-1e-6)&(zs<=-y0+1e-6))]=True
+leaks=sum(not floor[q] for q in seen)
+assert leaks==0,f'Accessible space outside floor regions: {leaks} grid cells'
 for sp in j['spawns']:assert grid(sp['position']) in seen
 points={c['id']:grid(c['position']) in seen for c in cfg['checkpoints']}
 assert all(points.values()),points
@@ -36,5 +44,5 @@ for house in cfg['houses']:
  rooms[house['id']]={'threshold':grid(threshold) in seen,'center':grid(center) in seen}
 assert all(all(x.values()) for x in rooms.values()),rooms
 
-result={'visual':info,'collision':ci,'sky':si,'colliders':len(boxes),'alpha_cutouts':sum(x.get('alphaMode')=='MASK' for x in m['materials']),'connected_spawns':True,'checkpoints_connected':points,'rooms_connected':rooms,'note':'2D occupancy test at 10 cm with radius 0.30 m; not a compiled Rust gameplay test.'}
+result={'visual':info,'collision':ci,'sky':si,'colliders':len(boxes),'alpha_cutouts':sum(x.get('alphaMode')=='MASK' for x in m['materials']),'connected_spawns':True,'checkpoints_connected':points,'rooms_connected':rooms,'walkable_area_m2':round(len(seen)*.01,2),'outside_floor_cells_reached':leaks,'note':'2D occupancy test at 10 cm with radius 0.30 m; not a compiled Rust gameplay test.'}
 (root/'validation.json').write_text(json.dumps(result,indent=2));print(result)

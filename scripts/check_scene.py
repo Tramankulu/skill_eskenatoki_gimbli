@@ -17,6 +17,12 @@ def check(config, directory):
     xmin,ymin,xmax,ymax=config['bounds_xy']
     require(xmax>xmin and ymax>ymin,'Invalid bounds')
     require((xmax-xmin)*(ymax-ymin)<100_000,'Map too large for current dense-grid validation')
+    regions=config.get('floor_regions',[config['bounds_xy']])
+    require(regions,'At least one floor region required')
+    for i,r in enumerate(regions):
+        vector(r,4,f'Floor region {i}')
+        require(xmin<=r[0]<r[2]<=xmax and ymin<=r[1]<r[3]<=ymax,'Invalid floor region outside bounds')
+    def in_floor(x,y):return any(r[0]<=x<=r[2] and r[1]<=y<=r[3] for r in regions)
     ids=set()
     for house in config['houses']:
         ident=house['id']
@@ -24,7 +30,7 @@ def check(config, directory):
         vector([house[k] for k in ('x','y','w','d','h','rot')],6,'Invalid house geometry: '+ident)
         require(min(house[k] for k in ('w','d','h'))>0,'Non-positive house size: '+ident)
         require(house['rot']%90==0,'Only axis-aligned building rotations: '+ident)
-        require(type(house['art']) is int and 0<=house['art']<8,'Invalid facade art: '+ident)
+        require(type(house['art']) is int and 0<=house['art']<(12 if (directory/'facades_plaza_atlas.png').exists() else 8),'Invalid facade art: '+ident)
         require(not house.get('enter') or (house['art']==0 and house['h']>=5.0 and house['w']>=5.1),'Entrance not calibrated: '+ident)
         require(house.get('side_finish','limestone') in ('limestone','plaster'),'Unknown side finish: '+ident)
         kind=house.get('interior','basic')
@@ -46,14 +52,18 @@ def check(config, directory):
         for item in config[group]:
             ident=item['id'];require(ident not in names,'Duplicate '+group+' ID: '+ident);names.add(ident)
             vector(item['position'],3,ident);x,y,z=item['position']
-            require(xmin<x<xmax and ymin<-z<ymax,'Outside bounds: '+ident)
+            require(xmin<x<xmax and ymin<-z<ymax and in_floor(x,-z),'Outside floor: '+ident)
     require(config['cameras'],'No camera')
     names=set()
     for c in config['cameras']:
         require(re.fullmatch(r'[a-zA-Z0-9_-]+',c['id']) and c['id'] not in names,'Invalid/duplicate camera ID')
         names.add(c['id']);vector(c['pos'],3,'Camera position');vector(c['target'],3,'Camera target')
         require(c['pos']!=c['target'] and 10<=c['lens']<=100,'Bad camera')
-    dimensions={'barrels':(2,()), 'planters':(3,(2,)), 'trees':(3,(2,)), 'canopy_cards':(6,(3,4)), 'crates':(5,(2,3,4)), 'rubble_piles':(5,(2,3,4)), 'ivy_cards':(6,(3,4)), 'dapple_patches':(4,(2,3))}
+    if 'overview' in config:
+        c=config['overview']
+        vector(c['pos'],3,'Overview position');vector(c['target'],3,'Overview target')
+        require(c['pos']!=c['target'] and type(c['scale']) in (int,float) and math.isfinite(c['scale']) and c['scale']>0,'Invalid overview camera')
+    dimensions={'barrels':(2,()), 'planters':(3,(2,)), 'trees':(3,(2,)), 'canopy_cards':(6,(3,4)), 'crates':(5,(2,3,4)), 'rubble_piles':(5,(2,3,4)), 'ivy_cards':(6,(3,4)), 'dapple_patches':(4,(2,3)), 'fountains':(3,(2,)), 'benches':(4,(3,)), 'market_stalls':(4,(3,))}
     for group,items in config.get('props',{}).items():
         require(group in dimensions,'Unknown prop group: '+group)
         n,pos=dimensions[group]
@@ -61,6 +71,8 @@ def check(config, directory):
             if group=='planters' and len(v)==2: vector(v,2,'Planter');continue
             vector(v,n,f'{group}[{i}]')
             require(all(v[k]>0 for k in pos),f'Non-positive dimension: {group}[{i}]')
+            if group in ('benches','market_stalls'):require(v[2]%90==0,'Only axis-aligned prop rotations')
+            if group in ('fountains','benches','market_stalls'):require(in_floor(v[0],v[1]),'Prop outside floor: '+group)
     for f in ('facades_atlas.png','facades_extra_atlas.png','surfaces_atlas.png','foliage_atlas.png','canopy.png'):
         require((directory/f).is_file(),'Missing source texture: '+f)
     if not (directory/'surfaces_organic_atlas.png').exists():

@@ -9,7 +9,7 @@ struct BoxCollider { min: [f32;3], max: [f32;3] }
 #[derive(Deserialize)]
 struct Spawn { position:[f32;3] }
 #[derive(Deserialize)]
-struct MapData { colliders:Vec<BoxCollider>, spawns:Vec<Spawn> }
+struct MapData { colliders:Vec<BoxCollider>, spawns:Vec<Spawn>, #[serde(default)] floor_regions:Vec<[f32;4]> }
 
 const VS:&str = r#"#version 100
 attribute vec3 position;
@@ -74,8 +74,16 @@ fn load_glb(path:&Path)->Vec<Mesh> {
     }
     out
 }
-fn blocked(p:Vec3, boxes:&[BoxCollider])->bool {
+fn blocked(p:Vec3, boxes:&[BoxCollider], floor:&[[f32;4]])->bool {
     let radius=0.30;
+    // Test the footprint against the union of floor regions, including shared seams.
+    if !floor.is_empty() {
+        for (dx,dz) in [(0.,0.),(radius,0.),(-radius,0.),(0.,radius),(0.,-radius)] {
+            if !floor.iter().any(|r| p.x+dx>=r[0] && p.x+dx<=r[2] && p.z+dz>=r[1] && p.z+dz<=r[3]) {
+                return true;
+            }
+        }
+    }
     boxes.iter().any(|b| b.max[1]>0.10 && b.min[1]<1.8 &&
         p.x+radius>b.min[0] && p.x-radius<b.max[0] &&
         p.z+radius>b.min[2] && p.z-radius<b.max[2])
@@ -105,8 +113,8 @@ async fn main() {
         if is_key_down(KeyCode::D){v+=right;}
         if is_key_down(KeyCode::A)||is_key_down(KeyCode::Q){v-=right;}
         let v=v.normalize_or_zero()*3.4*dt;
-        let x=feet+vec3(v.x,0.,0.);if !blocked(x,&data.colliders){feet=x;}
-        let z=feet+vec3(0.,0.,v.z);if !blocked(z,&data.colliders){feet=z;}
+        let x=feet+vec3(v.x,0.,0.);if !blocked(x,&data.colliders,&data.floor_regions){feet=x;}
+        let z=feet+vec3(0.,0.,v.z);if !blocked(z,&data.colliders,&data.floor_regions){feet=z;}
         if is_key_pressed(KeyCode::R){feet=Vec3::from_array(data.spawns[0].position);yaw=0.;pitch=0.;}
         let eye=feet+vec3(0.,1.68,0.);let dir=vec3(yaw.sin()*pitch.cos(),pitch.sin(),-yaw.cos()*pitch.cos());
         clear_background(SKYBLUE);
