@@ -15,6 +15,10 @@ from loft_module import loft
 from arch_module import place_arches, lane_details
 from ruin_module import place_ruins,place_garden_beds
 from painted_details import painted_shadows,rear_shutters
+from ink_module import apply_ink,foliage_rim,circle_path,explicit_ink
+linework=cfg.get('linework');ink_paths=[]
+def add_ink_path(points,kind='detail',closed=False):
+ if linework:ink_paths.append((points,kind,closed))
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 for m in list(bpy.data.materials):bpy.data.materials.remove(m)
 B=defaultdict(lambda:[[],[],[]]);M={};C=[];WALK=[]
@@ -94,8 +98,11 @@ for i in [0,1,2,3,4,5,6,7]:
  p[:,:,3]=np.clip((p[:,:,3]-.48)/.44,0,1)*mask
  yy,xx=np.where(p[:,:,3]>.45)
  if len(xx):p=p[max(0,yy.min()-2):yy.max()+3,max(0,xx.min()-2):xx.max()+3]
+ if linework:p=foliage_rim(p,linework['foliage_rim_px'],linework['foliage_strength'])
  mat('plant%d'%i,p,alpha=True)
-p=load_pixels(root/'source/canopy.png');p[:,:,3]=np.clip((p[:,:,3]-.54)/.40,0,1);mat('canopy',p,alpha=True)
+p=load_pixels(root/'source/canopy.png');p[:,:,3]=np.clip((p[:,:,3]-.54)/.40,0,1)
+if linework:p=foliage_rim(p,linework['foliage_rim_px'],linework['foliage_strength'])
+mat('canopy',p,alpha=True)
 for n,c in {'ink':(.055,.059,.055),'darkwood':(.19,.12,.08),'metal':(.12,.15,.15),'glass':(.10,.19,.25),'rim':(.47,.35,.23),'stone_edge':(.69,.58,.40),'leaf_dark':(.09,.19,.095),'leaf_med':(.19,.32,.11),'leaf_light':(.34,.44,.12),'leaf_gold':(.52,.56,.14),'flower':(.91,.83,.57),'brick':(.52,.28,.18),'wallshadow':(.31,.38,.47),'ground':(.27,.34,.19)}.items():mat(n,color=c)
 for n,c in {'water_deep':(.075,.24,.31),'water_ripple':(.35,.52,.53),'cloth_red':(.45,.17,.13),'cloth_cream':(.78,.68,.48),'fruit_gold':(.85,.53,.17),'fruit_red':(.56,.17,.12)}.items():mat(n,color=c)
 if artmode:
@@ -327,11 +334,13 @@ def barrel(x,y):
  tube('timber',(x,y,.04),(x,y,.84),.36,.34,12)
  for z in [.18,.67]:tube('ink',(x,y,z),(x,y,z+.065),.368,.368,12)
  collider('barrel',(x-.36,y-.36,.03),(x+.36,y+.36,.84))
+ if linework:add_ink_path(circle_path(x,y,.84,.34,12),'detail',True)
 def flowerpot(x,y,s=.7):
  tube('timber',(x,y,.045),(x,y,.53*s),.17*s,.29*s,10)
  tube('darkwood',(x,y,.52*s),(x,y,.56*s),.30*s,.30*s,10)
  sprite('plant1',x,y,.51*s,.95*s,.69*s,.4,True)
  collider('pot',(x-.29*s,y-.29*s,.04),(x+.29*s,y+.29*s,.56*s))
+ if linework:add_ink_path(circle_path(x,y,.56*s,.30*s,10),'detail',True)
 for x,y in cfg.get('props',{}).get('barrels',[(2.32,1.4),(-2.45,14.4),(2.65,21.1),(6.0,26.8)]):barrel(x,y)
 for p in cfg.get('props',{}).get('planters',[(-2.55,.8),(-2.58,4.0),(-2.6,9.3),(-2.42,19.1),(2.66,11.0),(2.65,17.8),(-3.2,27.0)]):flowerpot(*p) if len(p)==3 else flowerpot(*p,rng.uniform(.8,1.10))
 for i in range(34):
@@ -398,8 +407,8 @@ for cx,cy,sx,sy in cfg.get('props',{}).get('dapple_patches',[]):
   rr=local.uniform(.07,.22)
   pts=[(x+math.cos(k*math.tau/7)*rr*local.uniform(.65,1.15),y+math.sin(k*math.tau/7)*rr*.74) for k in range(7)]
   if not artmode:road_poly('street_painted_shade',pts,.020+j*.000005)
-place_plaza(cfg.get('props',{}),face,box,tube,collider)
-place_arches(cfg.get('props',{}),face,box,collider)
+place_plaza(cfg.get('props',{}),face,box,tube,collider,add_ink_path if linework else None)
+place_arches(cfg.get('props',{}),face,box,collider,add_ink_path if linework else None)
 lane_details(cfg.get('props',{}),road_poly,box)
 place_garden_beds(cfg.get("props",{}),road_poly,box,sprite)
 place_ruins(cfg.get('props',{}),face,box,tube,collider,sprite,road_poly,organic_rubble=bool(artmode))
@@ -440,6 +449,14 @@ box('stone_edge',1.2,36.4,10.0,3.18,3.18,.25)
 base=[(-.45,34.75,10.25),(2.85,34.75,10.25),(2.85,38.05,10.25),(-.45,38.05,10.25)]
 for i in range(4):face('slate_shade' if i in [1,2] else 'slate',[base[i],base[(i+1)%4],(1.2,36.4,14.5)])
 tube('ink',(1.2,36.4,14.5),(1.2,36.4,15.15),.025,.018,6)
+# World-space ink lines are added after all bound geometry, not to the physics mesh.
+if linework:
+ mat('ink_warm_line',color=(.055,.037,.023))
+ mat('ink_cool_line',color=(.037,.044,.058))
+ report=apply_ink(B,face,linework,cfg['seed'])
+ report['manual_segments']=explicit_ink(face,ink_paths,linework,cfg['seed'])
+ (A/'ink_report.json').write_text(json.dumps(report,indent=2))
+ print('INK',report)
 # create meshes
 for m,(vs,fs,us) in B.items():
  if not fs:continue

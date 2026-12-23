@@ -71,6 +71,12 @@ def check(config, directory):
         require(type(art['cobble_scale']) in (int,float) and 2<=art['cobble_scale']<=12,'Invalid cobble scale')
         require((directory/'cobbles_wide.png').is_file(),'Missing illustrated cobbles')
         require(set(art.get('rear_shutters',[]))<=ids,'Unknown rear shutter building')
+    if 'linework' in config:
+        ink=config['linework']
+        for k,lo,hi in [('crease_degrees',40,85),('min_edge_m',.08,1.0),('structure_radius_m',.003,.045),('detail_radius_m',.002,.03),('foliage_strength',0,1)]:
+            require(type(ink.get(k)) in (int,float) and lo<=ink[k]<=hi,'Invalid linework '+k)
+        require(type(ink.get('max_edges')) is int and 1<=ink['max_edges']<=6000,'Linework budget out of range')
+        require(type(ink.get('foliage_rim_px')) is int and 1<=ink['foliage_rim_px']<=8,'Foliage rim out of range')
     require(config['cameras'],'No camera')
     names=set()
     for c in config['cameras']:

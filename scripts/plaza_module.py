@@ -1,7 +1,7 @@
 """Reusable public-square props; all measurements are in Blender metres."""
 import math
 
-def place_plaza(props,face,box,tube,collider):
+def place_plaza(props,face,box,tube,collider,ink_path=None):
     def ring(x,y,r,z,n=24):
         return [(x+math.cos(i*math.tau/n)*r,y+math.sin(i*math.tau/n)*r,z) for i in range(n)]
     def fountain(x,y,s):
@@ -12,6 +12,8 @@ def place_plaza(props,face,box,tube,collider):
                 j=(i+1)%24
                 mat=('limestone' if i<12 else 'limestone_shade') if k<3 else 'stone_edge' if k<5 else 'limestone_shade'
                 face(mat,[rings[k][i],rings[k][j],rings[k+1][j],rings[k+1][i]],scale=.85)
+        if ink_path:
+            for k in (3,4,5):ink_path(rings[k],'detail',True)
         face('water_deep',ring(x,y,1.08*s,.49*s))
         for r in [.43,.76,.98]:
             a,b=ring(x,y,r*s,.496*s),ring(x,y,(r+.018)*s,.496*s)

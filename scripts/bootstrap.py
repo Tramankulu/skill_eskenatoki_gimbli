@@ -53,7 +53,7 @@ else:
         if f.is_file():
             if f.stat().st_size>100_000_000:raise ValueError(f'Unexpected asset size: {rel}')
             dest=dst/rel;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(f,dest)
-for name in ['build_street.py','interior_module.py','plaza_module.py','organic_module.py','loft_module.py','arch_module.py','expand_district.py','expand_loop.py','ruin_module.py','painted_details.py','compare_playability.py','prepare_glb.py','validate.py','render_export.py','check_scene.py']:
+for name in ['build_street.py','interior_module.py','plaza_module.py','organic_module.py','loft_module.py','arch_module.py','expand_district.py','expand_loop.py','ruin_module.py','painted_details.py','compare_playability.py','ink_module.py','test_ink.py','prepare_glb.py','validate.py','render_export.py','check_scene.py']:
     shutil.copy2(skill/'scripts'/name,dst/'source'/name)
 shutil.copy2(config,dst/'source/scene.json')
 shutil.copytree(skill/'assets/demo',dst/'demo')

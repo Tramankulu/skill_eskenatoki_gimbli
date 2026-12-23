@@ -1,7 +1,7 @@
 """Segmented masonry gateway with actual open arch and matching conservative pillars."""
 import math
 
-def place_arches(props,face,box,collider):
+def place_arches(props,face,box,collider,ink_path=None):
  for x,y,rot,width in props.get('arches',[]):
   ca,sa=round(math.cos(math.radians(rot))),round(math.sin(math.radians(rot)))
   def q(a,b,c):return(x+a*ca-b*sa,y+a*sa+b*ca,c)
@@ -24,6 +24,9 @@ def place_arches(props,face,box,collider):
     face('darkwood',[pt(r,a,v*1.008),pt(r+th,a,v*1.008),pt(r+th,t,v*1.008),pt(r,t,v*1.008)])
    for rad,m in [(r,'limestone_shade'),(r+th,'stone_edge')]:
     face(m,[pt(rad,a,-depth/2),pt(rad,b,-depth/2),pt(rad,b,depth/2),pt(rad,a,depth/2)],scale=1.3)
+  if ink_path:
+   for v in [-depth/2,depth/2]:
+    for rad in (r,r+th):ink_path([pt(rad,i*math.pi/n,v) for i in range(n+1)],'structure')
   # Upper arch conservatively represented above standing head, not across the path.
   corners=[q(a,b,z) for a in [-r-th,r+th] for b in [-depth/2,depth/2] for z in [spring,spring+r+th]]
   collider('arch_upper',tuple(min(p[i] for p in corners) for i in range(3)),tuple(max(p[i] for p in corners) for i in range(3)))
